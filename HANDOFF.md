@@ -17,3 +17,5 @@
 计时用单调时间，完整结束时按本地日期写入一次。当前只存每日动作次数，每组固定 6 次。修改组长前先考虑历史组数兼容。切后台暂停，Activity 重建会丢失未完成组。
 
 Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。iOS 仅提供开发中源码，尚未验证 Xcode 构建。
+
+GitHub 托管运行器可能未将 sdkmanager 放入 PATH。先用 setup-android 安装指定平台及 Build Tools，再运行 Gradle，检查 Actions 的安装、编译、测试和 Lint 步骤。
