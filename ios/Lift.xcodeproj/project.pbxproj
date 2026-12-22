@@ -1,0 +1,25 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 77;
+ objects = {
+ AB0000000000000000000001 = {isa = PBXProject; attributes = { LastUpgradeCheck = 1600; }; buildConfigurationList = AB0000000000000000000002; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", Base); mainGroup = AB0000000000000000000003; productRefGroup = AB0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AB0000000000000000000005); };
+ AB0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AB0000000000000000000006,AB0000000000000000000007); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AB0000000000000000000003 = {isa = PBXGroup; children = (AB0000000000000000000008,AB0000000000000000000016,AB0000000000000000000004); sourceTree = "<group>"; };
+ AB0000000000000000000004 = {isa = PBXGroup; children = (AB0000000000000000000009); name = Products; sourceTree = "<group>"; };
+ AB0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = AB0000000000000000000010; buildPhases = (AB0000000000000000000011,AB0000000000000000000012,AB0000000000000000000013); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (AB0000000000000000000008); name = Lift; productName = Lift; productReference = AB0000000000000000000009; productType = "com.apple.product-type.application"; };
+ AB0000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+ AB0000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; }; name = Release; };
+ AB0000000000000000000008 = {isa = PBXFileSystemSynchronizedRootGroup; path = Lift; sourceTree = "<group>"; };
+ AB0000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Lift.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ AB0000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (AB0000000000000000000014,AB0000000000000000000015); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AB0000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AB0000000000000000000012 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AB0000000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AB0000000000000000000014 = {isa = XCBuildConfiguration; baseConfigurationReference = AB0000000000000000000016; buildSettings = {}; name = Debug; };
+ AB0000000000000000000015 = {isa = XCBuildConfiguration; baseConfigurationReference = AB0000000000000000000016; buildSettings = {}; name = Release; };
+ AB0000000000000000000016 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Lift.xcconfig; sourceTree = "<group>"; };
+ };
+ rootObject = AB0000000000000000000001;
+}

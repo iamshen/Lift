@@ -1,0 +1,181 @@
+package app.lift
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import java.time.LocalDate
+import kotlin.math.*
+
+val tabs = listOf("练习","记录","勋章")
+val quiet = Color(0xFF565E55)
+
+@Composable
+fun Heading(label: String, size: Int = 27) {
+    Text(label,fontSize=size.sp,lineHeight=(size*1.32).sp,fontWeight=FontWeight.Black,
+        textAlign=TextAlign.Center,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+}
+
+@Composable
+fun Action(label: String, icon: Int? = null, click: () -> Unit) {
+    Button(onClick=click, modifier=Modifier.fillMaxWidth().heightIn(min=58.dp),
+        shape=RoundedCornerShape(19.dp),colors=ButtonDefaults.buttonColors(containerColor=ink,contentColor=Color.White)) {
+        if(icon!=null) { Glyph(icon,20,Color.White); Spacer(Modifier.width(10.dp)) }
+        Text(label,fontWeight=FontWeight.Bold,fontSize=18.sp)
+    }
+}
+
+@Composable
+fun Line(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
+        verticalAlignment=Alignment.CenterVertically,content=content)
+}
+
+@Composable
+fun Navigation(screen: String, select: (String)->Unit) {
+    val icons = listOf(R.drawable.art_wind,R.drawable.art_chart_no_axes_column,R.drawable.art_medal)
+    HorizontalDivider(color=ink.copy(.08f))
+    Row(Modifier.fillMaxWidth().background(paper).padding(vertical=10.dp)) {
+        tabs.forEachIndexed { i,name ->
+            val active = screen==name
+            Column(Modifier.weight(1f).semantics { selected=active }.clickable { select(name) },
+                horizontalAlignment=Alignment.CenterHorizontally) {
+                Box(Modifier.background(if(active) butter else Color.Transparent,CircleShape).padding(17.dp,4.dp)) {
+                    Glyph(icons[i],22,if(active) ink else quiet)
+                }
+                Text(name,fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(active) ink else quiet)
+            }
+        }
+    }
+}
+
+@Composable
+fun Home(today: LocalDate, count: Int, time: Int, height: Dp, reminder: ()->Unit, guide: ()->Unit, start: ()->Unit) {
+    Line {
+        Text("轻提 LIFT!",fontSize=25.sp,fontWeight=FontWeight.Black,fontStyle=FontStyle.Italic)
+        Row(Modifier.clip(CircleShape).background(Color.White.copy(.52f)).clickable(onClick=reminder)
+            .semantics { contentDescription="每日提醒" }.padding(12.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Glyph(if(time<0) R.drawable.art_bell else R.drawable.art_alarm_clock)
+            if(time>=0) Text(" %02d:%02d".format(time/60,time%60))
+        }
+    }
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        Heading(if(count==0) "今天提了么？" else "今天，提过啦！",34)
+        Text("${today.monthValue}月${today.dayOfMonth}日　·　今日已完成 ${count/reps} 组",fontSize=14.sp)
+    }
+    Stage(height)
+    Line {
+        listOf(R.drawable.art_timer to "$duration 秒",R.drawable.art_repeat_2 to "$reps 次",
+            R.drawable.art_wind to "提 $hold 松 $rest").forEachIndexed { index,(icon,label) ->
+            if(index!=0) VerticalDivider(Modifier.height(42.dp),color=ink.copy(.2f))
+            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                Glyph(icon,19)
+                Text(label,fontWeight=FontWeight.Bold)
+            }
+        }
+    }
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        Action("开始练习",R.drawable.art_play,start)
+        TextButton(onClick=guide) { Glyph(R.drawable.art_circle_question_mark,16); Text(" 第一次怎么练？") }
+    }
+}
+
+@Composable
+fun Training(ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()->Unit) {
+    val p = phase((ms/1000).toInt()) ?: return
+    Line {
+        IconButton(onClick={ if(running) toggle() else exit() },
+            modifier=Modifier.background(Color.White.copy(.55f),CircleShape)
+                .semantics { contentDescription=if(running) "暂停" else "结束且不记录" }) { Glyph(R.drawable.art_arrow_left) }
+        Text("第 ${p.round} / $reps 次",fontWeight=FontWeight.Bold)
+        Spacer(Modifier.width(48.dp))
+    }
+    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+        repeat(reps) { Box(Modifier.weight(1f).height(7.dp).background(if(it<p.round) ink else ink.copy(.15f),CircleShape)) }
+    }
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        Heading(if(!running) "已暂停，请放松" else if(p.lifting) "轻轻提起" else "完全放松")
+        Row(verticalAlignment=Alignment.Bottom) {
+            Text(p.left.toString(),fontSize=64.sp,lineHeight=75.sp,fontWeight=FontWeight.Black)
+            Text(" 秒",Modifier.padding(bottom=10.dp))
+        }
+    }
+    Stage(height,ms)
+    Text("自然呼吸，不要憋气")
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        Action(if(running) "暂停" else "继续",if(running) R.drawable.art_pause else R.drawable.art_play,toggle)
+        TextButton(onClick=exit) { Text("结束且不记录") }
+    }
+}
+
+@Composable
+fun Finished(total: Int, height: Dp, home: ()->Unit, history: ()->Unit) {
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        Heading("提得漂亮！",34)
+        Text("$reps 次轻提 · $duration 秒")
+    }
+    Stage(height)
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        if(unlocked(total)>unlocked(total-reps)) Heading("新勋章 · "+names[unlocked(total)-1],20)
+        Text(tips[(total/reps-1)%tips.size])
+    }
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        Action("完成",click=home)
+        TextButton(onClick=history) { Text("查看记录"); Glyph(R.drawable.art_chevron_right,18) }
+    }
+}
+
+@Composable
+fun Book(total: Int, size: Int) {
+    var selected by remember { mutableIntStateOf(-1) }
+    Line {
+        Heading("勋章贴纸册")
+        Row(Modifier.background(Color.White.copy(.62f),CircleShape).padding(12.dp,7.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Glyph(R.drawable.art_trophy,17)
+            Text(" ${unlocked(total)} / ${limits.size}",fontWeight=FontWeight.Bold)
+        }
+    }
+    repeat(4) { row ->
+        Line {
+            repeat(2) { col ->
+                val i=row*2+col
+                val locked=total<limits[i]
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { selected=i },
+                    horizontalAlignment=Alignment.CenterHorizontally) {
+                    Sticker(i,size,locked,if(col==0) -6f else 7f)
+                    Text(names[i],fontWeight=FontWeight.Bold)
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Glyph(if(locked) R.drawable.art_lock_keyhole else R.drawable.art_check,13)
+                        Text(if(locked) " 累计 ${limits[i]} 次" else " 已获得",fontSize=12.sp,color=Color(0xFF534B6A))
+                    }
+                }
+            }
+        }
+    }
+    if(selected>=0) {
+        val i=selected
+        AlertDialog(onDismissRequest={selected=-1},title={ Heading(names[i]) },
+            text={
+                Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,
+                    verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                    Sticker(i,160)
+                    Heading(jokes[i],18)
+                    Text(if(total>=limits[i]) "已获得 · 累计 ${limits[i]} 次解锁" else "累计 ${limits[i]} 次解锁 · 目前 $total 次")
+                }
+            },confirmButton={ TextButton(onClick={selected=-1}) { Text("关闭") } })
+    }
+}

@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application' version '9.0.1'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
+}
+android {
+    namespace 'app.lift'
+    compileSdk 36
+    buildToolsVersion '37.0.0'
+    defaultConfig {
+        applicationId 'app.lift.practice'
+        minSdk 26
+        targetSdk 36
+        versionCode 2
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            def path = System.getenv('LIFT_KEYSTORE')
+            if (path) storeFile file(path)
+            keyAlias 'lift'
+            storePassword System.getenv('LIFT_STORE_PASSWORD')
+            keyPassword System.getenv('LIFT_STORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            signingConfig signingConfigs.release
+        }
+    }
+    buildFeatures { compose true }
+}
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.compose.material3:material3:1.3.2'
+    implementation 'androidx.compose.material:material-icons-core:1.7.8'
+    testImplementation 'junit:junit:4.13.2'
+}
+// SVG sources stay shared with the interactive design. Use AGP's vector importer.
+def artwork = file('../../design/svg')
+def output = layout.buildDirectory.dir('generated/lift/res')
+android.sourceSets.main.res.srcDir(output.get().asFile)
+android.sourceSets.main.assets.srcDir(file('../../design/svg'))
+def vectors = tasks.register('importArtwork') {
+    inputs.dir(artwork)
+    outputs.dir(output)
+    doLast {
+        def folder = new File(output.get().asFile, 'drawable')
+        folder.mkdirs()
+        artwork.listFiles().findAll { it.name.endsWith('.svg') }.each { svg ->
+            def name = svg.name.replace('-', '_').replace('.svg','')
+            def temp = new File(temporaryDir, svg.name)
+            temp.setText(svg.getText('UTF-8').replace('currentColor','#20251F'), 'UTF-8')
+            new File(folder, "art_${name}.xml").withOutputStream { stream ->
+                def error = com.android.ide.common.vectordrawable.Svg2Vector.parseSvgToXml(temp.toPath(), stream)
+                if (error) throw new GradleException(error)
+            }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(vectors) }

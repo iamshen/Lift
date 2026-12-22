@@ -1,0 +1,19 @@
+# Lift 开发交接
+
+## 构建
+
+- 使用 JDK 17，安装 SDK Platform 36 和 Build Tools 37.0.0。只读 SDK 无法自动补装缺失版本。先检查 java -version 与 gradlew --version，再运行 README 中的任务。
+- 仓库根目录用 Python 3.10+ 运行 python tools/generate.py --check。改动设计配置或 SVG 后先运行 python tools/generate.py，提交生成文件。离线 HTML 内嵌 SVG，避免 file 协议下的资源访问问题。
+- Android 通过 importArtwork 将 design/svg 转为 VectorDrawable。升级 Android Gradle Plugin 后复核旋转、描边、锁定贴纸与自适应图标。Windows 使用 gradlew.bat。
+
+## 发布
+
+- 在仓库外设置 LIFT_KEYSTORE（绝对路径）和 LIFT_STORE_PASSWORD（仅当前构建进程），PKCS12 别名为 lift。正式更新沿用首次发布证书，增加 versionCode。禁止把密码或签名文件提交到仓库。
+- 在 android 目录执行 ./gradlew --no-daemon :app:assembleRelease :app:testDebugUnitTest :app:lintRelease :app:lintDebug。用 apksigner verify --verbose --print-certs 核对签名。发布后从公开链接重新下载并对照 SHA-256。
+- 调试包与正式包签名不同。使用独立模拟器验收，避免卸载已有应用或清除数据。
+
+## 行为约束
+
+计时用单调时间，完整结束时按本地日期写入一次。当前只存每日动作次数，每组固定 6 次。修改组长前先考虑历史组数兼容。切后台暂停，Activity 重建会丢失未完成组。
+
+Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。iOS 仅提供开发中源码，尚未验证 Xcode 构建。
