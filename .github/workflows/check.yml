@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version
@@ -15,9 +15,10 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Lift" \
             SWIFT_ACTIVE_COMPILATION_CONDITIONS=CI_CAPTURE build
       - name: Capture iPhone practice
-        timeout-minutes: 8
+        timeout-minutes: 20
         run: bash tools/capture_ios.sh "$RUNNER_TEMP/Lift/Build/Products/Debug-iphonesimulator/Lift.app"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: iphone-preview
           path: iphone-preview/
