@@ -28,3 +28,4 @@ __pycache__/
 **/signing/
 **/.cxx/
 *.log
+/openspec/
