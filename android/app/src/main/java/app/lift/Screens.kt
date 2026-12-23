@@ -3,6 +3,8 @@ package app.lift
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,17 +47,28 @@ fun Line(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 fun Navigation(screen: String, select: (String)->Unit) {
-    val icons = listOf(R.drawable.art_wind,R.drawable.art_chart_no_axes_column,R.drawable.art_medal)
-    HorizontalDivider(color=ink.copy(.08f))
-    Row(Modifier.fillMaxWidth().background(paper).padding(vertical=10.dp)) {
-        tabs.forEachIndexed { i,name ->
-            val active = screen==name
-            Column(Modifier.weight(1f).semantics { selected=active }.clickable { select(name) },
-                horizontalAlignment=Alignment.CenterHorizontally) {
-                Box(Modifier.background(if(active) butter else Color.Transparent,CircleShape).padding(17.dp,4.dp)) {
-                    Glyph(icons[i],22,if(active) ink else quiet)
+    val icons = listOf(
+        R.drawable.art_nav_practice to R.drawable.art_nav_practice_filled,
+        R.drawable.art_nav_history to R.drawable.art_nav_history_filled,
+        R.drawable.art_nav_medal to R.drawable.art_nav_medal_filled
+    )
+    HorizontalDivider(color = ink.copy(.08f))
+    Row(Modifier.fillMaxWidth().background(paper).selectableGroup()) {
+        tabs.forEachIndexed { i, name ->
+            val active = screen == name
+            val tint = if (active) ink else quiet
+            Column(
+                Modifier.weight(1f).selectable(selected = active, role = Role.Tab) { select(name) }
+                    .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val (outline, filled) = icons[i]
+                Box(Modifier.padding(vertical = 4.dp)) {
+                    Glyph(if (active) filled else outline, 24, tint)
                 }
-                Text(name,fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(active) ink else quiet)
+                Text(name, fontSize = 12.sp, lineHeight = 17.sp, color = tint,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }

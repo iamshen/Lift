@@ -19,3 +19,7 @@
 Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。iOS 仅提供开发中源码，尚未验证 Xcode 构建。
 
 GitHub 托管运行器可能未将 sdkmanager 放入 PATH。先用 setup-android 安装指定平台及 Build Tools，再运行 Gradle，检查 Actions 的安装、编译、测试和 Lint 步骤。
+
+## 底栏
+
+Compose 的点击范围受修饰符顺序影响。底栏用 selectable 包住上下内边距，避免外层 Row 留下不可点的空白。调整后检查三页选中态，并在 320 dp 宽、150% 字号下复核文字是否截断。
