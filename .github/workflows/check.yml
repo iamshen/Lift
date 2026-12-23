@@ -3,6 +3,52 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  interactions:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/test_ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-interactions
+          path: iphone-interactions/
+          retention-days: 7
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Test rhythms, records and milestones
+        working-directory: ios
+        run: |
+          swiftc Lift/Tokens.swift Lift/Practice.swift PracticeTests.swift -o "$RUNNER_TEMP/tests"
+          "$RUNNER_TEMP/tests"
+      - name: Build Lift for iOS Simulator
+        working-directory: ios
+        run: |
+          xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Lift" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS=CI_CAPTURE build
+      - name: Verify Lift identity
+        run: |
+          plist="$RUNNER_TEMP/Lift/Build/Products/Debug-iphonesimulator/Lift.app/Info.plist"
+          test "$(plutil -extract CFBundleDisplayName raw "$plist")" = "轻提"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "app.lift.practice"
+      - name: Capture iPhone practice
+        timeout-minutes: 20
+        run: bash tools/capture_ios.sh "$RUNNER_TEMP/Lift/Build/Products/Debug-iphonesimulator/Lift.app"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-preview
+          path: iphone-preview/
+          retention-days: 7
+          if-no-files-found: error
+
   android:
     runs-on: ubuntu-latest
     steps:
