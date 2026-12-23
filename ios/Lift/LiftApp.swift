@@ -25,6 +25,11 @@ private struct PracticeView: View {
     @State private var error = ""
     private var total: Int { log.values.reduce(0,+) }
 
+    private func startPractice() {
+        screen = .exercise
+        running = true
+    }
+
     private func home() {
         running = false
         elapsed = 0
@@ -55,7 +60,7 @@ private struct PracticeView: View {
                     Text("轻柔练习 · \(reps) 次").font(.title2.bold())
                     Text("轻提 \(hold) 秒　放松 \(rest) 秒").foregroundStyle(quiet)
                     Button("练习方法") { guide = true }
-                    action("开始练习") { screen = .exercise; running = true }
+                    action("开始练习", perform: startPractice)
                     Button("记录与勋章") { screen = .history }
                 case .exercise: exercise
                 case .finished:
@@ -80,6 +85,13 @@ private struct PracticeView: View {
         }
         .background(paper.ignoresSafeArea()).foregroundStyle(ink).tint(blue)
         .onAppear { guide = !readGuide }
+        #if CI_CAPTURE && targetEnvironment(simulator)
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-capturePractice") else { return }
+            do { try await Task.sleep(for: .seconds(9)) } catch { return }
+            if screen == .home && !guide { startPractice() }
+        }
+        #endif
         .alert("第一次练习",isPresented: $guide) {
             Button("知道了") { readGuide = true }
         } message: {
