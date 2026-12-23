@@ -52,7 +52,7 @@ swiftc Lift/Tokens.swift Lift/Practice.swift PracticeTests.swift -o /tmp/lift-te
 xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug -destination 'generic/platform=iOS Simulator' build
 ```
 
-GitHub Actions 的 Native checks 另行生成模拟器截图和录屏，下载 iphone-preview 查看，保留 7 天。
+GitHub Actions 的 Native checks 另行生成模拟器截图和录屏，下载 iphone-preview 查看，保留 7 天。实际点击、滚轮、后台恢复与系统通知授权由 interactions 任务测试，下载 iphone-interactions 查看原始录屏和测试摘要。
 
 ## Android 发布
 

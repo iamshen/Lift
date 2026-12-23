@@ -18,7 +18,7 @@
 
 Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。
 
-iOS 0.1.0 在 Native checks 的 ios 任务中构建并启动模拟器。下载 iphone-preview 检查引导、首页、训练、完成截图和 practice.mp4。冷启动可能超过 5 分钟，simctl 截图可能延迟 10 秒，不能用固定等待推断阶段。CI_CAPTURE 构建仅在模拟器带 -capturePractice 启动时等待录屏信号，随后自动开始。回看视频确认首页、6 次提起与放松、完成页。按钮点击、其余 QA 场景和真机签名需另验。
+iOS 0.1.0 在 Native checks 的 ios 任务中构建并启动模拟器。下载 iphone-preview 检查引导、首页、训练、完成截图和 practice.mp4。冷启动可能超过 5 分钟，simctl 截图可能延迟 10 秒，不能用固定等待推断阶段。CI_CAPTURE 构建仅在模拟器带 -capturePractice 启动时等待录屏信号，随后自动开始。回看视频确认首页、6 次提起与放松、完成页。实际点击由独立 interactions 任务验证，范围见 docs/QA.md。
 
 GitHub 托管运行器可能未将 sdkmanager 放入 PATH。先用 setup-android 安装指定平台及 Build Tools，再运行 Gradle，检查 Actions 的安装、编译、测试和 Lint 步骤。
 
@@ -45,3 +45,9 @@ v1.1.0（versionCode 3）及以前没有 update.json，首个支持自更新的�
 - 旧 days 只存次数，按每次 8 秒迁移。首次完成后以单个 records 保存每日次数和累计秒数。Swift 测试命令见 README。CI 从全新模拟器开始，标准组后检查 6 次、48 秒，退出未完成组再完成 1/1 后检查 12 次、60 秒。不要在有用户数据的设备运行录制脚本。
 - 含 Spacer 的多段记录页会累加 VStack 间距。查看 history.png 和 combined.png，确保七天日期在底栏上方。compact.png 使用 320 点内容宽度和强制静态动效，不能替代系统设置和真机验证。
 - Artwork.xcassets 的 SVG 由生成器同步。AppIcon 单独从 peach.svg 放在 300 × 300 黄色画布、下移 35 单位，渲染为 1024 × 1024 无透明通道 PNG。
+
+
+## XCUITest
+
+- 在全新、无个人数据的 GitHub macOS 运行器上执行 tools/test_ios.sh。LiftInteractions 用独立包标识 app.lift.interactions 和 app.lift.declined，分别允许、拒绝系统通知，避免权限相互干扰。正式标识仍为 app.lift.practice。
+- 主流程 6 个用例按编号共享模拟数据（先完整一组，再加四组，最后清空），不可乱序或并行。拒绝授权单独执行。新增用例时同步脚本内的通过数检查，避免测试未被发现却显示成功。下载 iphone-interactions 中的两段 MP4 和 JSON 报告，后台等待 60 秒时显示模拟器桌面属预期。
