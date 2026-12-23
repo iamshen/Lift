@@ -18,7 +18,7 @@
 
 Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。
 
-iOS 0.1.0 已在 GitHub Actions 的 macOS 26 arm64、Xcode 26.6 上通过模拟器 Debug 构建。在 ios 目录执行 `xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`，或查看 Native checks 的 ios 任务，确认 BUILD SUCCEEDED。此检查不启动模拟器，docs/QA.md 中的运行场景和真机签名仍未验证。
+iOS 0.1.0 在 Native checks 的 ios 任务中构建并启动模拟器。下载 iphone-preview 检查引导、首页、训练、完成截图和 practice.mp4。冷启动可能超过 5 分钟，simctl 截图可能延迟 10 秒，不能用固定等待推断阶段。CI_CAPTURE 构建仅在模拟器带 -capturePractice 启动时等待录屏信号，随后自动开始。回看视频确认首页、6 次提起与放松、完成页。按钮点击、其余 QA 场景和真机签名需另验。
 
 GitHub 托管运行器可能未将 sdkmanager 放入 PATH。先用 setup-android 安装指定平台及 Build Tools，再运行 Gradle，检查 Actions 的安装、编译、测试和 Lint 步骤。
 

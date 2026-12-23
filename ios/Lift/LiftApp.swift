@@ -88,7 +88,11 @@ private struct PracticeView: View {
         #if CI_CAPTURE && targetEnvironment(simulator)
         .task {
             guard ProcessInfo.processInfo.arguments.contains("-capturePractice") else { return }
-            do { try await Task.sleep(for: .seconds(9)) } catch { return }
+            let signal = URL.documentsDirectory.appending(path: "start-practice")
+            while !FileManager.default.fileExists(atPath: signal.path) {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
             if screen == .home && !guide { startPractice() }
         }
         #endif

@@ -18,25 +18,24 @@ capture() { xcrun simctl io "$device" screenshot "$1.png"; }
 xcrun simctl launch "$device" app.lift.practice
 sleep 7
 capture guide
+data=$(xcrun simctl get_app_container "$device" app.lift.practice data)
 xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES -capturePractice
 sleep 5
-capture home &
-home=$!
-xcrun simctl io "$device" recordVideo --codec=h264 practice.mp4 &
+capture home
+xcrun simctl io "$device" recordVideo --codec=h264 practice.mp4 >"$RUNNER_TEMP/record.log" 2>&1 &
 recorder=$!
 trap 'kill -INT "$recorder" || true' EXIT
-sleep 6
-capture lift &
-lift=$!
-sleep 4
-capture relax &
-relax=$!
-sleep 47
+until grep -q 'Recording started' "$RUNNER_TEMP/record.log" || test -s practice.mp4; do
+    kill -0 "$recorder" || { cat "$RUNNER_TEMP/record.log"; exit 1; }
+    sleep 1
+done
+touch "$data/Documents/start-practice"
+sleep 11
+capture practice
+sleep 44
 capture finished
 kill -INT "$recorder"
 wait "$recorder"
 trap - EXIT
-wait "$home"
-wait "$lift"
-wait "$relax"
+cat "$RUNNER_TEMP/record.log"
 test -s practice.mp4
