@@ -3,6 +3,17 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Build Lift for iOS Simulator
+        working-directory: ios
+        run: |
+          xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
   android:
     runs-on: ubuntu-latest
     steps:
