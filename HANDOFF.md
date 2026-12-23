@@ -39,3 +39,9 @@ Compose 的点击范围受修饰符顺序影响。底栏用 selectable 包住上
 v1.1.0（versionCode 3）及以前没有 update.json，首个支持自更新的正式包仍需手动安装。后续用 tools/release_android.py 同时发布三个附件，保持 update.json 固定名称，APK 按版本标签定位。更换证书前需先设计兼容迁移，客户端和脚本均校验证书。调试包不能覆盖正式包，模拟器链路验证使用独立包名、同一调试证书和递增版本，测试附件只在临时副本中替换网络输入。
 
 正式更新验收用只读模拟器和临时源码副本，仅降低 versionName 和 versionCode，沿用正式签名，不发布测试包。直连 GitHub 超时时，可在启动模拟器时通过 -http-proxy 指定主机已有代理，发布进程设置 HTTPS_PROXY。安装后用 pm path 定位 base.apk，核对 SHA-256 与公开附件一致，再复查记录和版本提示。
+
+## iOS 运动桃复验
+
+- 旧 days 只存次数，按每次 8 秒迁移。首次完成后以单个 records 保存每日次数和累计秒数。Swift 测试命令见 README。CI 从全新模拟器开始，标准组后检查 6 次、48 秒，退出未完成组再完成 1/1 后检查 12 次、60 秒。不要在有用户数据的设备运行录制脚本。
+- 含 Spacer 的多段记录页会累加 VStack 间距。查看 history.png 和 combined.png，确保七天日期在底栏上方。compact.png 使用 320 点内容宽度和强制静态动效，不能替代系统设置和真机验证。
+- Artwork.xcassets 的 SVG 由生成器同步。AppIcon 单独从 peach.svg 放在 300 × 300 黄色画布、下移 35 单位，渲染为 1024 × 1024 无透明通道 PNG。
