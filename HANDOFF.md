@@ -16,7 +16,9 @@
 
 计时用单调时间，完整结束时按本地日期写入一次。Android 每组固定 6 次。旧记录没有 seconds 时按每次 8 秒折算，不能乘当前节奏。完成时同一次编辑写入累计秒数和每日次数，清除记录同步移除 seconds。切换节奏后复核历史时长不变。修改组长前先考虑历史组数兼容。切后台暂停，Activity 重建会丢失未完成组。
 
-Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。iOS 仅提供开发中源码，尚未验证 Xcode 构建。
+Android 为运动桃界面。真机通知、读屏和大字号仍需专项验收。
+
+iOS 0.1.0 已在 GitHub Actions 的 macOS 26 arm64、Xcode 26.6 上通过模拟器 Debug 构建。在 ios 目录执行 `xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`，或查看 Native checks 的 ios 任务，确认 BUILD SUCCEEDED。此检查不启动模拟器，docs/QA.md 中的运行场景和真机签名仍未验证。
 
 GitHub 托管运行器可能未将 sdkmanager 放入 PATH。先用 setup-android 安装指定平台及 Build Tools，再运行 Gradle，检查 Actions 的安装、编译、测试和 Lint 步骤。
 
