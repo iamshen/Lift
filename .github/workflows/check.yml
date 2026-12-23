@@ -8,6 +8,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version
+      - name: Test rhythms, records and milestones
+        working-directory: ios
+        run: |
+          swiftc Lift/Tokens.swift Lift/Practice.swift PracticeTests.swift -o "$RUNNER_TEMP/tests"
+          "$RUNNER_TEMP/tests"
       - name: Build Lift for iOS Simulator
         working-directory: ios
         run: |

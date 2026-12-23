@@ -3,99 +3,231 @@ import SwiftUI
 @main
 struct LiftApp: App {
     var body: some Scene {
-        WindowGroup { PracticeView().preferredColorScheme(.light) }
+        WindowGroup { PracticeView().preferredColorScheme(.light).environment(\.locale, Locale(identifier:"zh_CN")) }
     }
 }
 
-private enum Screen { case home, exercise, finished, history, reminder }
+func primary(_ title: String, icon: String? = nil, action: @escaping () -> Void) -> some View {
+    Button(action:action) {
+        HStack {
+            if let icon { glyph(icon) }
+            Text(title).font(.headline)
+        }.frame(maxWidth:.infinity,minHeight:58).foregroundStyle(.white)
+            .background(ink,in:RoundedRectangle(cornerRadius:19))
+    }
+}
+
+private enum Screen: Int {
+    case home, history, book, settings, exercise, finished
+    var color: Color {
+        switch self {
+        case .home,.exercise: butter
+        case .finished: mint
+        case .book: lilac
+        default: paper
+        }
+    }
+}
 
 private struct PracticeView: View {
     @Environment(\.scenePhase) private var scene
     @AppStorage("read") private var readGuide = false
-    @AppStorage("time") private var time = ""
-    @State private var log = UserDefaults.standard.dictionary(forKey: "days") as? [String:Int] ?? [:]
+    @AppStorage("vibration") private var vibration = true
+    @AppStorage("lift") private var liftSeconds = hold
+    @AppStorage("relax") private var relaxSeconds = rest
     @State private var screen = Screen.home
+    @State private var records = Records.load()
     @State private var today = Date()
-    @State private var elapsed = 0.0
     @State private var running = false
+    @State private var elapsed = 0.0
     @State private var guide = false
     @State private var clear = false
-    @State private var choice = Date()
-    @State private var saving = false
-    @State private var error = ""
-    private var total: Int { log.values.reduce(0,+) }
-
-    private func startPractice() {
-        screen = .exercise
-        running = true
-    }
+    @State private var cue = -1
+    @State private var feedback = 0
+    private var rhythm: Rhythm { Rhythm(lift:liftSeconds,relax:relaxSeconds) }
 
     private func home() {
         running = false
         elapsed = 0
-        today = Date()
         screen = .home
+        today = Date()
     }
 
-    private func action(_ label: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            Text(label).bold().foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: CGFloat(buttonHeight))
-                .background(blue, in: Capsule())
+    private func startPractice() {
+        elapsed = 0
+        cue = -1
+        screen = .exercise
+        running = true
+    }
+
+    @MainActor private func tick() async {
+        guard running else { return }
+        let origin = ContinuousClock.now
+        let previous = elapsed
+        while running && !Task.isCancelled {
+            let delta = origin.duration(to:.now).components
+            elapsed = previous + Double(delta.seconds) + Double(delta.attoseconds)/1e18
+            guard let phase = rhythm.phase(Int(elapsed)) else {
+                running = false
+                today = Date()
+                records.finish(dayKey(today),rhythm:rhythm)
+                records.save()
+                screen = .finished
+                return
+            }
+            if phase.stage != cue {
+                cue = phase.stage
+                if vibration { feedback += 1 }
+            }
+            do { try await Task.sleep(for:.milliseconds(32)) } catch { return }
+        }
+    }
+
+    private var tabs: some View {
+        HStack(spacing:0) {
+            ForEach(0..<3) { i in
+                let current = screen.rawValue == i
+                let name = ["nav-practice","nav-history","nav-medal"][i]
+                Button {
+                    today = Date()
+                    screen = [Screen.home,.history,.book][i]
+                } label: {
+                    VStack(spacing:3) {
+                        glyph(name + (current ? "-filled" : ""),24).frame(height:32)
+                        Text(["练习","记录","勋章"][i]).font(.caption).fontWeight(current ? .bold : .regular)
+                    }.padding(.vertical,8).frame(maxWidth:.infinity).contentShape(Rectangle())
+                        .foregroundStyle(current ? ink : ink.opacity(0.65))
+                }.accessibilityAddTraits(current ? .isSelected : [])
+            }
+        }.background(paper)
+    }
+
+    private func stat(_ icon: String, _ text: String) -> some View {
+        VStack(spacing:5) {
+            glyph(icon,19)
+            Text(text).font(.subheadline.bold())
+        }.frame(maxWidth:.infinity)
+    }
+
+    private func welcome(_ height: CGFloat) -> some View {
+        let count = records.days[dayKey(today)] ?? 0
+        return VStack(spacing:12) {
+            HStack {
+                Text("轻提 LIFT!").font(.system(size:25,weight:.black)).italic()
+                Spacer()
+                Button { screen = .settings } label: {
+                    glyph("settings",24).frame(width:46,height:46).background(.white.opacity(0.5),in:Circle())
+                }.accessibilityLabel("设置")
+            }
+            Spacer(minLength:0)
+            VStack(spacing:7) {
+                Text(count == 0 ? "今天提了么？" : "今天，提过啦！").font(.largeTitle.weight(.black))
+                Text("\(shortDay(today))　·　今日已完成 \(count/reps) 组").font(.subheadline)
+            }
+            Spacer(minLength:0)
+            Stage().frame(height:height)
+            Spacer(minLength:0)
+            HStack(spacing:0) {
+                stat("timer","\(rhythm.duration) 秒")
+                Divider().frame(height:42)
+                stat("repeat-2","\(reps) 次")
+                Divider().frame(height:42)
+                stat("wind","提 \(rhythm.lift) 松 \(rhythm.relax)")
+            }
+            Spacer(minLength:0)
+            VStack(spacing:0) {
+                primary("开始练习",icon:"play",action:startPractice)
+                Button { guide = true } label: {
+                    HStack(spacing:4) { glyph("circle-question-mark",16); Text("第一次怎么练？") }
+                        .font(.subheadline).frame(minHeight:44)
+                }
+            }
+        }
+    }
+
+    private func training(_ height: CGFloat) -> some View {
+        let phase = rhythm.phase(Int(elapsed)) ?? Phase(round:reps,lifting:false,left:1)
+        return VStack(spacing:12) {
+            HStack {
+                Button { if running { running = false } else { home() } } label: {
+                    glyph("arrow-left").frame(width:44,height:44)
+                }.accessibilityLabel(running ? "暂停" : "结束且不记录")
+                Spacer()
+                Text("第 \(phase.round) / \(reps) 次").bold()
+            }
+            HStack {
+                ForEach(0..<reps,id:\.self) { i in
+                    Capsule().fill(ink.opacity(i < phase.round ? 1 : 0.15)).frame(height:7)
+                }
+            }
+            Spacer(minLength:0)
+            Text(!running ? "已暂停，请放松" : phase.lifting ? "轻轻提起" : "完全放松").font(.title.bold())
+            HStack(alignment:.firstTextBaseline) {
+                Text("\(phase.left)").font(.system(size:64,weight:.black,design:.rounded))
+                Text("秒")
+            }.accessibilityElement(children:.combine)
+            Spacer(minLength:4)
+            Stage(rhythm:rhythm,elapsed:elapsed,running:running).frame(height:height)
+            Text("自然呼吸，不要憋气")
+            Spacer(minLength:0)
+            primary(running ? "暂停" : "继续",icon:running ? "pause" : "play") { running.toggle() }
+            Button("结束且不记录",action:home).frame(minHeight:44)
+        }
+    }
+
+    private func finished(_ height: CGFloat) -> some View {
+        let total = records.total
+        return VStack(spacing:16) {
+            Spacer(minLength:0)
+            Text("提得漂亮！").font(.largeTitle.weight(.black))
+            Text("\(reps) 次轻提 · \(rhythm.duration) 秒")
+            Spacer(minLength:0)
+            Stage().frame(height:height)
+            if unlocked(total) > unlocked(total-reps) {
+                Text("新勋章 · " + names[unlocked(total)-1]).font(.title3.bold())
+            }
+            Text(tips[max(0,total/reps-1)%tips.count])
+            Spacer(minLength:0)
+            primary("完成",action:home)
+            Button("查看记录") { screen = .history }.frame(minHeight:44)
+        }
+    }
+
+    @ViewBuilder private func page(_ height: CGFloat) -> some View {
+        let stage = max(150,min(288,height*0.34))
+        switch screen {
+        case .home: welcome(stage)
+        case .exercise: training(stage)
+        case .finished: finished(stage)
+        case .history: History(records:records,today:today) { clear = true }
+        case .book: Book(total:records.total,height:height)
+        case .settings:
+            Settings(rhythm:Binding(get:{ rhythm },set:{ liftSeconds = $0.lift; relaxSeconds = $0.relax }),
+                     vibration:$vibration,back:home)
         }
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                switch screen {
-                case .home:
-                    HStack {
-                        Text("轻提").font(.largeTitle.bold())
-                        Spacer()
-                        Button("每日提醒") { screen = .reminder }
-                    }
-                    Text("今天已完成 \(log[dayKey(today),default:0]/reps) 组")
-                    Flower(number: duration)
-                    Text("轻柔练习 · \(reps) 次").font(.title2.bold())
-                    Text("轻提 \(hold) 秒　放松 \(rest) 秒").foregroundStyle(quiet)
-                    Button("练习方法") { guide = true }
-                    action("开始练习", perform: startPractice)
-                    Button("记录与勋章") { screen = .history }
-                case .exercise: exercise
-                case .finished:
-                    Text("这一组，完成了").font(.title.bold())
-                    Flower(number: duration).overlay { Confetti() }
-                    Text("\(reps) 次轻提 · \(duration) 秒")
-                    if let i = limits.lastIndex(where: { $0 <= total && $0 > total-reps }) {
-                        Text("解锁 · " + names[i]).font(.title2.bold())
-                    }
-                    Text(tips[max(0,total/reps-1)%tips.count])
-                    action("查看记录") { screen = .history }
-                    Button("返回首页", action: home)
-                case .history:
-                    Text("练习记录").font(.title.bold())
-                    Text("累计 \(total) 次 · \(log.count) 天")
-                    History(log: log,today: today)
-                    action("返回首页",perform: home)
-                    Button("清除记录",role: .destructive) { clear = true }
-                case .reminder: Group { reminder }.disabled(saving)
-                }
-            }.padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity).id(screen)
-        }
-        .background(paper.ignoresSafeArea()).foregroundStyle(ink).tint(blue)
-        .onAppear { guide = !readGuide }
-        #if CI_CAPTURE && targetEnvironment(simulator)
-        .task {
-            guard ProcessInfo.processInfo.arguments.contains("-capturePractice") else { return }
-            let signal = URL.documentsDirectory.appending(path: "start-practice")
-            while !FileManager.default.fileExists(atPath: signal.path) {
-                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+        VStack(spacing:0) {
+            GeometryReader { proxy in
+                ScrollView {
+                    page(proxy.size.height)
+                        .frame(maxWidth:480,minHeight:proxy.size.height-32,alignment:.top)
+                        .padding(.vertical,16).padding(.horizontal,20).frame(maxWidth:.infinity)
+                }.id(screen).scrollBounceBehavior(.basedOnSize)
             }
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            if screen == .home && !guide { startPractice() }
+            if screen.rawValue < 3 { tabs }
         }
-        #endif
+        .background {
+            screen.color.ignoresSafeArea()
+            if screen == .home {
+                RadialGradient(colors:[.white.opacity(0.42),.clear],center:.center,startRadius:0,endRadius:300)
+            }
+        }
+        .overlay { if screen == .finished { Confetti() } }
+        .foregroundStyle(ink).tint(ink).buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight:.light),trigger:feedback)
+        .onAppear { guide = !readGuide }
         .alert("第一次练习",isPresented: $guide) {
             Button("知道了") { readGuide = true }
         } message: {
@@ -103,66 +235,29 @@ private struct PracticeView: View {
         }
         .alert("清除全部记录和勋章？",isPresented: $clear) {
             Button("确认清除",role: .destructive) {
-                log = [:]
-                UserDefaults.standard.removeObject(forKey: "days")
+                records = Records()
+                records.save()
             }
             Button("取消",role: .cancel) {}
         } message: { Text("清除后无法恢复，提醒时间保留。") }
-        .onChange(of: scene) { _, phase in
+        .onChange(of:scene) { _,phase in
             if phase != .active { running = false } else { today = Date() }
         }
-        .task(id: running) {
-            guard running else { return }
-            let origin = ContinuousClock.now
-            let previous = elapsed
-            while running && !Task.isCancelled {
-                let delta = origin.duration(to: .now).components
-                elapsed = previous + Double(delta.seconds) + Double(delta.attoseconds)/1e18
-                if elapsed >= Double(duration) {
-                    running = false
-                    today = Date()
-                    log[dayKey(today), default: 0] += reps
-                    UserDefaults.standard.set(log, forKey: "days")
-                    elapsed = 0
-                    screen = .finished
-                    return
-                }
-                do { try await Task.sleep(for: .milliseconds(32)) } catch { return }
+        .task(id:running) { await tick() }
+        #if CI_CAPTURE && targetEnvironment(simulator)
+        .task {
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("-history") { screen = .history }
+            if args.contains("-book") { screen = .book }
+            if args.contains("-settings") { screen = .settings }
+            guard args.contains("-capturePractice") else { return }
+            let signal = URL.documentsDirectory.appending(path:"start-practice")
+            while !FileManager.default.fileExists(atPath:signal.path) {
+                do { try await Task.sleep(for:.milliseconds(250)) } catch { return }
             }
+            do { try await Task.sleep(for:.seconds(3)) } catch { return }
+            if screen == .home && !guide { startPractice() }
         }
-    }
-
-    @ViewBuilder private var exercise: some View {
-        let p = Phase(second: Int(elapsed))
-        let t = elapsed.truncatingRemainder(dividingBy: Double(hold + rest))
-        let progress = p.lifting ? t/Double(hold) : 1 - (t-Double(hold))/Double(rest)
-        Text("第 \(p.round) / \(reps) 次").font(.title.bold())
-        Flower(number: p.left, scale: CGFloat(1 - 0.27*progress))
-        Text(running ? (p.lifting ? "轻轻提起" : "完全放松") : "已暂停 · 请放松").font(.title.bold())
-        Text("自然呼吸，不要憋气")
-        action(running ? "暂停" : "继续") { running.toggle() }
-        Button("结束且不记录",action: home)
-    }
-
-    @ViewBuilder private var reminder: some View {
-        Text("每日提醒").font(.title.bold())
-        Text("留一分钟给自己")
-        Text(time.isEmpty ? "已关闭" : "每天 " + time)
-        DatePicker("提醒时间", selection: $choice, displayedComponents: .hourAndMinute)
-        action("保存提醒") {
-            saving = true
-            Task { @MainActor in
-                defer { saving = false }
-                do {
-                    if try await Daily.schedule(choice) {
-                        time = choice.formatted(date: .omitted, time: .shortened)
-                        error = ""
-                    } else { error = "请在系统设置中允许通知" }
-                } catch { self.error = "设置失败，请稍后重试" }
-            }
-        }
-        Text(error)
-        Button("关闭提醒") { Daily.cancel(); time = ""; error = "" }
-        Button("返回首页",action: home)
+        #endif
     }
 }

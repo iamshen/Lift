@@ -1,28 +1,71 @@
 import SwiftUI
 
-struct Flower: View {
-    let number: Int
-    var scale: CGFloat = 1
+func glyph(_ name: String, _ size: CGFloat = 22) -> some View {
+    Image(name).resizable().renderingMode(.template).scaledToFit()
+        .frame(width: size,height: size).accessibilityHidden(true)
+}
+
+struct Stage: View {
+    var rhythm = Rhythm()
+    var elapsed: Double? = nil
+    var running = false
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var bob = false
+
     var body: some View {
-        ZStack {
-            ZStack {
-                ForEach(0..<12, id: \.self) { i in
-                    Ellipse()
-                        .fill(LinearGradient(colors: [sky, blue], startPoint: .leading, endPoint: .trailing).opacity(0.34))
-                        .overlay(Ellipse().stroke(.white.opacity(0.52)))
-                        .frame(width: 124, height: 174)
-                        .offset(y: -53)
-                        .rotationEffect(.degrees(Double(i)*30))
-                }
+        let active = running && !reduced
+        let step = (elapsed ?? 0).truncatingRemainder(dividingBy: Double(rhythm.lift + rhythm.relax))
+        let up = step < Double(rhythm.lift)
+        let position = up ? step / Double(rhythm.lift) : 1 - (step - Double(rhythm.lift)) / Double(rhythm.relax)
+        let f = active ? (1 - cos(.pi * position)) / 2 : 0
+        let t = min(1, (up ? step : step - Double(rhythm.lift)) / 0.4)
+        let eased = t*t*(3-2*t)
+        let idle = elapsed == nil && !reduced && bob
+        ZStack(alignment: .bottom) {
+            Ellipse().fill(Color.brown.opacity(0.21)).frame(width: 164, height: 14)
+                .scaleEffect(1 - 0.4*f)
+            Image("twinkle").resizable().scaledToFit()
+            Image("peach").resizable().aspectRatio(300/230, contentMode: .fit)
+                .overlay { if active { Face(t: up ? eased : 1-eased) } }
+                .scaleEffect(x: active ? 1.12-0.36*f : 1, y: active ? 0.9+0.16*f : 1, anchor: .bottom)
+                .rotationEffect(.degrees(idle ? -3 : 0))
+                .offset(y: -14 - 30*f - (idle ? 10 : 0))
+        }
+        .accessibilityHidden(true)
+        .onAppear {
+            if elapsed == nil && !reduced {
+                withAnimation(.easeInOut(duration: 1.6).repeatForever()) { bob = true }
             }
-            .scaleEffect(reduced ? 1 : scale)
-            Circle().fill(.white.opacity(0.94)).frame(width: 128)
-            VStack {
-                Text(String(number)).font(.system(size: 52, weight: .bold, design: .rounded)).monospacedDigit()
-                Text("秒")
+        }
+    }
+}
+
+private struct Face: View {
+    let t: CGFloat
+    var body: some View {
+        Canvas { c,size in
+            c.scaleBy(x: size.width/300, y: size.height/230)
+            c.fill(Path(CGRect(x:89,y:114,width:127,height:39)),with:.color(Color(red:1,green:178/255,blue:141/255)))
+            for p in [CGPoint(x:103,y:142),CGPoint(x:201,y:138)] {
+                let r = 6 + 2*t
+                c.fill(Path(ellipseIn: CGRect(x:p.x-13,y:p.y-r,width:26,height:2*r)),with:.color(Color(red:246/255,green:116/255,blue:89/255)))
             }
-        }.frame(width: 284, height: 284)
+            var eyes = Path()
+            eyes.move(to: CGPoint(x:114,y:131-11*t))
+            eyes.addQuadCurve(to: CGPoint(x:124+6*t,y:124+4*t),control: CGPoint(x:119+3*t,y:124))
+            eyes.addQuadCurve(to: CGPoint(x:135-20*t,y:130+4*t),control: CGPoint(x:130-7*t,y:124+7*t))
+            eyes.move(to: CGPoint(x:188-t,y:126-9*t))
+            eyes.addQuadCurve(to: CGPoint(x:177-6*t,y:120+7*t),control: CGPoint(x:183-4*t,y:120+2*t))
+            eyes.addQuadCurve(to: CGPoint(x:167+20*t,y:128+4*t),control: CGPoint(x:172+7*t,y:120+10*t))
+            let line = StrokeStyle(lineWidth:5,lineCap:.round,lineJoin:.round)
+            c.stroke(eyes,with:.color(ink),style:line)
+            var mouth = Path()
+            mouth.move(to: CGPoint(x:139+6*t,y:138+4*t))
+            mouth.addQuadCurve(to: CGPoint(x:167-6*t,y:136+4*t),control: CGPoint(x:153,y:144-6*t))
+            mouth.addQuadCurve(to: CGPoint(x:139+6*t,y:138+4*t),control: CGPoint(x:154,y:166-28*t))
+            c.fill(mouth,with:.color(ink))
+            c.stroke(mouth,with:.color(ink),style:line)
+        }
     }
 }
 
@@ -35,7 +78,7 @@ struct Confetti: View {
                 ForEach(0..<54, id: \.self) { i in
                     let a = Double(i)*2.4
                     let radius = Double(105 + i%8*18)
-                    Capsule().fill([sky, blue, sun][i%3])
+                    Capsule().fill([Color.white, coral, butter, Color.purple][i%4])
                         .frame(width: 6, height: 14)
                         .rotationEffect(.degrees(flying ? Double(i*53) : 0))
                         .offset(x: flying ? radius*cos(a) : 0, y: flying ? radius*sin(a)+115 : -80)
@@ -43,57 +86,6 @@ struct Confetti: View {
                 }
             }.onAppear { withAnimation(.easeOut(duration: 1.7)) { flying = true } }
             .allowsHitTesting(false).accessibilityHidden(true)
-        }
-    }
-}
-
-struct History: View {
-    let log: [String:Int]
-    let today: Date
-    @State private var selected = dayKey(Date())
-    private var calendar: Calendar { Calendar(identifier: .gregorian) }
-    private func day(_ index: Int) -> Date {
-        let weekday = (calendar.component(.weekday, from: today) + 5) % 7
-        return calendar.date(byAdding: .day, value: index - 84 - weekday, to: today)!
-    }
-    var body: some View {
-        Text("近 13 周 · 周一至周日")
-        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            ForEach(0..<7, id: \.self) { row in
-                GridRow {
-                    ForEach(0..<13, id: \.self) { col in
-                        let key = dayKey(day(col*7+row))
-                        let n = log[key, default: 0]
-                        Button { selected = key } label: {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill([empty, one, two, blue][min(n/reps,3)])
-                                .aspectRatio(1,contentMode: .fit)
-                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(ink,lineWidth: key == selected ? 2 : 0))
-                        }
-                        .buttonStyle(.plain).accessibilityLabel("\(key) 共 \(n) 次")
-                        .opacity(key > dayKey(today) ? 0 : 1).disabled(key > dayKey(today))
-                    }
-                }
-            }
-        }
-        Text("\(selected)　\(log[selected, default: 0]) 次")
-        Text("我的勋章").font(.title2.bold())
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 18) {
-            ForEach(limits.indices, id: \.self) { i in
-                let earned = log.values.reduce(0,+) >= limits[i]
-                VStack {
-                    ZStack {
-                        ForEach(0..<(4+i), id: \.self) { j in
-                            Ellipse().fill(earned ? blue.opacity(0.75) : empty)
-                                .frame(width: 14,height: 23).offset(y: -10)
-                                .rotationEffect(.degrees(Double(j)*360/Double(4+i)))
-                        }
-                        Circle().fill(earned ? sun : quiet).frame(width: 12)
-                    }.frame(height: 50)
-                    Text((earned ? "✓ " : "") + names[i])
-                    Text("\(limits[i])次").font(.caption)
-                }.font(.subheadline)
-            }
         }
     }
 }

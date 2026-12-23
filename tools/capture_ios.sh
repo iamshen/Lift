@@ -39,3 +39,8 @@ wait "$recorder"
 trap - EXIT
 cat "$RUNNER_TEMP/record.log"
 test -s practice.mp4
+for page in history book settings; do
+    xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES "-$page"
+    sleep 4
+    capture "$page"
+done

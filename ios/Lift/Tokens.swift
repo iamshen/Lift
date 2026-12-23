@@ -1,14 +1,13 @@
 import SwiftUI
 
-let paper = Color(red: 246.0/255, green: 248.0/255, blue: 255.0/255)
-let ink = Color(red: 20.0/255, green: 41.0/255, blue: 88.0/255)
-let quiet = Color(red: 81.0/255, green: 100.0/255, blue: 136.0/255)
-let blue = Color(red: 36.0/255, green: 91.0/255, blue: 234.0/255)
-let sky = Color(red: 119.0/255, green: 215.0/255, blue: 252.0/255)
-let sun = Color(red: 255.0/255, green: 153.0/255, blue: 76.0/255)
-let empty = Color(red: 225.0/255, green: 232.0/255, blue: 247.0/255)
-let one = Color(red: 160.0/255, green: 200.0/255, blue: 255.0/255)
-let two = Color(red: 83.0/255, green: 142.0/255, blue: 255.0/255)
+let ink = Color(red: 32.0/255, green: 37.0/255, blue: 31.0/255)
+let butter = Color(red: 255.0/255, green: 232.0/255, blue: 120.0/255)
+let mint = Color(red: 101.0/255, green: 223.0/255, blue: 163.0/255)
+let lilac = Color(red: 227.0/255, green: 220.0/255, blue: 255.0/255)
+let paper = Color(red: 255.0/255, green: 253.0/255, blue: 247.0/255)
+let coral = Color(red: 255.0/255, green: 147.0/255, blue: 110.0/255)
+let gridColors = [Color(red: 231.0/255, green: 235.0/255, blue: 229.0/255), Color(red: 177.0/255, green: 240.0/255, blue: 203.0/255), Color(red: 82.0/255, green: 214.0/255, blue: 151.0/255), Color(red: 16.0/255, green: 132.0/255, blue: 88.0/255)]
+let jokes = ["桃子醒了，椅子还没发现。", "手在敲键盘，鱼在练核心。", "工位没动，底盘升职了。", "今天也在悄悄维护地球的底盘。", "出道至今，没靠过一张脸。", "申请起飞。塔台回复：请先放松。", "地球人，你们管这叫坐着？", "牛顿看了半天，苹果怎么往上走？"]
 let hold = 3
 let rest = 5
 let reps = 6
