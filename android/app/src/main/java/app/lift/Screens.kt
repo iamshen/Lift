@@ -3,6 +3,7 @@ package app.lift
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
@@ -75,13 +76,13 @@ fun Navigation(screen: String, select: (String)->Unit) {
 }
 
 @Composable
-fun Home(today: LocalDate, count: Int, time: Int, height: Dp, reminder: ()->Unit, guide: ()->Unit, start: ()->Unit) {
+fun Home(today: LocalDate, count: Int, time: Int, height: Dp, settings: ()->Unit, guide: ()->Unit, start: ()->Unit) {
     Line {
         Text("轻提 LIFT!",fontSize=25.sp,fontWeight=FontWeight.Black,fontStyle=FontStyle.Italic)
-        Row(Modifier.clip(CircleShape).background(Color.White.copy(.52f)).clickable(onClick=reminder)
-            .semantics { contentDescription="每日提醒" }.padding(12.dp),
+        Row(Modifier.clip(CircleShape).background(Color.White.copy(.52f)).clickable(role=Role.Button,onClick=settings)
+            .semantics { contentDescription="设置" }.padding(12.dp),
             verticalAlignment=Alignment.CenterVertically) {
-            Glyph(if(time<0) R.drawable.art_bell else R.drawable.art_alarm_clock)
+            Glyph(R.drawable.art_settings,24)
             if(time>=0) Text(" %02d:%02d".format(time/60,time%60))
         }
     }
@@ -107,6 +108,42 @@ fun Home(today: LocalDate, count: Int, time: Int, height: Dp, reminder: ()->Unit
 }
 
 @Composable
+fun SettingsScreen(
+    time: Int, haptics: Boolean, denied: Boolean, back: () -> Unit,
+    changeHaptics: (Boolean) -> Unit, disableReminder: () -> Unit, pickTime: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Line {
+            IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = "返回首页" }) {
+                Glyph(R.drawable.art_arrow_left)
+            }
+            Heading("设置")
+            Spacer(Modifier.width(48.dp))
+        }
+        Row(Modifier.fillMaxWidth().toggleable(haptics, role = Role.Switch, onValueChange = changeHaptics)
+            .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("阶段震动", fontWeight = FontWeight.Bold)
+                Text("提起、放松时轻震", fontSize = 14.sp, color = quiet)
+            }
+            Switch(checked = haptics, onCheckedChange = null)
+        }
+        HorizontalDivider(color = ink.copy(.1f))
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "选择时间", onClick = pickTime)
+            .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("每日提醒", fontWeight = FontWeight.Bold)
+                Text("留一分钟给自己", fontSize = 14.sp, color = quiet)
+            }
+            Text(if (time < 0) "选择时间" else "%02d:%02d".format(time / 60, time % 60))
+            Glyph(R.drawable.art_chevron_right, 18)
+        }
+        if (denied) Text("请在系统设置中允许通知")
+        if (time >= 0) TextButton(onClick = disableReminder) { Text("关闭提醒") }
+    }
+}
+
+@Composable
 fun Training(ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()->Unit) {
     val p = phase((ms/1000).toInt()) ?: return
     Line {
@@ -126,7 +163,7 @@ fun Training(ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()-
             Text(" 秒",Modifier.padding(bottom=10.dp))
         }
     }
-    Stage(height,ms)
+    Stage(height, ms, paused = !running)
     Text("自然呼吸，不要憋气")
     Column(horizontalAlignment=Alignment.CenterHorizontally) {
         Action(if(running) "暂停" else "继续",if(running) R.drawable.art_pause else R.drawable.art_play,toggle)

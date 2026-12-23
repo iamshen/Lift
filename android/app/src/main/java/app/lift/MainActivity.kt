@@ -3,6 +3,7 @@ package app.lift
 import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.os.*
+import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import androidx.activity.*
 import androidx.activity.compose.*
@@ -46,6 +47,14 @@ class MainActivity : ComponentActivity() {
         var guide by remember { mutableStateOf(!db.getBoolean("read",false)) }
         var clear by remember { mutableStateOf(false) }
         var time by remember { mutableIntStateOf(db.getInt("time",-1)) }
+        var haptics by remember { mutableStateOf(db.getBoolean("haptics", true)) }
+        fun cue(previousMs: Long?, currentMs: Long) {
+            if (!haptics) return
+            val lifting = stageCue(previousMs, currentMs) ?: return
+            window.decorView.performHapticFeedback(
+                if (lifting) HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.CLOCK_TICK
+            )
+        }
         var denied by remember { mutableStateOf(false) }
         var pending by remember { mutableIntStateOf(-1) }
         val total = log.values.sum()
@@ -74,7 +83,9 @@ class MainActivity : ComponentActivity() {
             if (!running) return@LaunchedEffect
             val origin = SystemClock.elapsedRealtime() - ms
             while (running) {
-                ms = SystemClock.elapsedRealtime() - origin
+                val next = SystemClock.elapsedRealtime() - origin
+                if (next / 1000 != ms / 1000) cue(ms, next)
+                ms = next
                 if (ms >= duration * 1000) {
                     running = false
                     today = LocalDate.now()
@@ -129,17 +140,26 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement=Arrangement.SpaceBetween) {
                         when (screen) {
                             "练习" -> Home(today,log["d:$today"] ?: 0,time,stageHeight,
-                                { screen="提醒" },{guide=true},{screen="节奏";running=true})
+                                { screen="设置" },{guide=true},{
+                                    screen="节奏"
+                                    running=true
+                                    cue(null, 0)
+                                })
                             "记录" -> History(today,log) { clear=true }
                             "勋章" -> Book(total,((viewport.value-96)/4-48).toInt().coerceIn(70,106))
                             "节奏" -> Training(ms,running,stageHeight,{running=!running},{home()})
                             "完成" -> Finished(total,stageHeight,{home()},{screen="记录"})
 
-                            else -> {
-                            Heading("每日提醒")
-                            Text("留一分钟给自己")
-                            Text(if (time<0) "已关闭" else "每天 %02d:%02d 左右".format(time/60,time%60))
-                            Action("选择时间") {
+                            "设置" -> SettingsScreen(
+                                time, haptics,
+                                denied || (time >= 0 && !getSystemService(NotificationManager::class.java).areNotificationsEnabled()),
+                                back = { home() },
+                                changeHaptics = {
+                                    haptics = it
+                                    db.edit().putBoolean("haptics", it).apply()
+                                },
+                                disableReminder = { setTime(-1); denied = false }
+                            ) {
                                 val init = if (time<0) 1200 else time
                                 TimePickerDialog(this@MainActivity,{ _,h,m ->
                                     pending = h*60+m
@@ -149,14 +169,9 @@ class MainActivity : ComponentActivity() {
                                     else denied = true
                                 },init/60,init%60,true).show()
                             }
-                            if (denied || (time>=0 && !getSystemService(NotificationManager::class.java).areNotificationsEnabled()))
-                                Text("请在系统设置中允许通知")
-                            TextButton(onClick = { setTime(-1); denied=false }) { Text("关闭提醒") }
-                            TextButton(onClick = { home() }) { Text("返回首页") }
                         }
                     }
                 }
-            }
                 if (screen=="完成") Celebration()
             }
             if(screen in tabs) Navigation(screen) { today=LocalDate.now();screen=it }

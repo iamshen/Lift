@@ -35,22 +35,74 @@ fun Sticker(i: Int, size: Int, locked: Boolean = false, angle: Float = 0f) {
 }
 
 @Composable
-fun Stage(height: Dp, elapsed: Long? = null) {
+fun Stage(height: Dp, elapsed: Long? = null, paused: Boolean = false) {
     val motion = android.animation.ValueAnimator.areAnimatorsEnabled()
-    val f = if (motion && elapsed != null) liftProgress(elapsed) else 0f
+    val animatedMs = if (motion && !paused) elapsed else null
+    val f = animatedMs?.let(::liftProgress) ?: 0f
     val bob = if (motion && elapsed == null) rememberInfiniteTransition(label="待机")
         .animateFloat(0f,1f,infiniteRepeatable(tween(1600,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="浮动").value else 0f
     Box(Modifier.fillMaxWidth().height(height),contentAlignment=Alignment.Center) {
         Canvas(Modifier.align(Alignment.BottomCenter).offset(y=(-6).dp).fillMaxWidth(.48f)
             .height(14.dp).scale(1-.4f*f)) { drawOval(Color(0x2B7D5217)) }
         Image(painterResource(R.drawable.art_twinkle),null,Modifier.fillMaxSize())
-        Image(painterResource(R.drawable.art_peach),null,Modifier.fillMaxSize().graphicsLayer {
+        Box(Modifier.fillMaxSize().graphicsLayer {
             transformOrigin = TransformOrigin(.5f,1f)
             translationY = -(14+10*bob+30*f).dp.toPx()
             rotationZ = -3*bob
-            scaleX = 1-.09f*f
-            scaleY = 1+.035f*f
-        })
+            if (animatedMs != null) {
+                scaleX = 1.12f - .36f * f
+                scaleY = .90f + .16f * f
+            }
+        }) {
+            Image(painterResource(R.drawable.art_peach), null, Modifier.fillMaxSize())
+            if (animatedMs != null)
+                PeachFace(expressionProgress(animatedMs))
+        }
+    }
+}
+
+@Composable
+private fun PeachFace(t: Float) {
+    Canvas(Modifier.fillMaxSize()) {
+        // 与底图的 ContentScale.Fit 共用 300 × 230 画布。
+        val fit = min(size.width / 300, size.height / 230)
+        translate((size.width - 300 * fit) / 2, (size.height - 230 * fit) / 2) {
+            scale(fit, fit, Offset.Zero) {
+                drawRect(Color(0xFFFFB28D), Offset(89f, 114f), Size(127f, 39f))
+                val coral = Color(0xFFF67459)
+                val radius = 6 + 2 * t
+                for (cheek in listOf(Offset(103f, 142f), Offset(201f, 138f))) {
+                    drawOval(coral, cheek - Offset(13f, radius), Size(26f, radius * 2))
+                }
+                val line = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val eyes = Path().apply {
+                    moveTo(114f, 131 - 11 * t)
+                    quadraticTo(119 + 3 * t, 124f, 124 + 6 * t, 124 + 4 * t)
+                    quadraticTo(130 - 7 * t, 124 + 7 * t, 135 - 20 * t, 130 + 4 * t)
+                    moveTo(188 - t, 126 - 9 * t)
+                    quadraticTo(183 - 4 * t, 120 + 2 * t, 177 - 6 * t, 120 + 7 * t)
+                    quadraticTo(172 + 7 * t, 120 + 10 * t, 167 + 20 * t, 128 + 4 * t)
+                }
+                drawPath(eyes, ink, style = line)
+                val mouth = Path().apply {
+                    moveTo(139 + 6 * t, 138 + 4 * t)
+                    quadraticTo(146 + 3 * t, 140 - 3 * t, 153f, 139 + 2 * t)
+                    quadraticTo(160 - 3 * t, 139 - 3 * t, 167 - 6 * t, 136 + 4 * t)
+                    quadraticTo(165 - 8 * t, 150 - 14 * t, 154 - t, 151 - 10 * t)
+                    quadraticTo(144 + 5 * t, 151 - 14 * t, 139 + 6 * t, 138 + 4 * t)
+                    close()
+                }
+                drawPath(mouth, ink)
+                drawPath(mouth, ink, style = line)
+                scale(1 - t, 1 - t, Offset(153f, 140f)) {
+                    drawPath(Path().apply {
+                        moveTo(146f, 147f)
+                        quadraticTo(153f, 141f, 161f, 146f)
+                        quadraticTo(154f, 154f, 146f, 147f)
+                    }, coral)
+                }
+            }
+        }
     }
 }
 

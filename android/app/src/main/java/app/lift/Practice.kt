@@ -11,9 +11,26 @@ fun phase(second: Int): Phase? {
     return Phase(second / cycle + 1, step < hold, (if (step < hold) hold else cycle) - step)
 }
 
+// null 表示没有新的阶段。首次开始时 previousMs 为空，继续时沿用暂停时刻。
+fun stageCue(previousMs: Long?, ms: Long): Boolean? {
+    val current = phase((ms / 1000).toInt()) ?: return null
+    val previous = previousMs?.let { phase((it / 1000).toInt()) }
+    return current.lifting.takeIf { previous?.round != current.round || previous.lifting != it }
+}
+
 fun firstDay(today: LocalDate) = today.minusWeeks(12).minusDays(today.dayOfWeek.value - 1L)
 fun unlocked(total: Int) = limits.count { total >= it }
 
+
+// 每次提示后，从上一阶段的表情平滑过渡到新表情。0 为笑脸，1 为眯眼。
+fun expressionProgress(ms: Long): Float {
+    val step = ms % ((hold + rest) * 1000L)
+    val lifting = step < hold * 1000L
+    val into = if (lifting) step else step - hold * 1000L
+    val t = (into / 400f).coerceAtMost(1f)
+    val eased = t * t * (3 - 2 * t)
+    return if (lifting) eased else 1 - eased
+}
 
 fun liftProgress(ms: Long): Float {
     val step = ms % ((hold + rest) * 1000) / 1000.0
