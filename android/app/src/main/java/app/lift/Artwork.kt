@@ -35,10 +35,10 @@ fun Sticker(i: Int, size: Int, locked: Boolean = false, angle: Float = 0f) {
 }
 
 @Composable
-fun Stage(height: Dp, elapsed: Long? = null, paused: Boolean = false) {
+fun Stage(height: Dp, elapsed: Long? = null, paused: Boolean = false, rhythm: Rhythm = Rhythm()) {
     val motion = android.animation.ValueAnimator.areAnimatorsEnabled()
     val animatedMs = if (motion && !paused) elapsed else null
-    val f = animatedMs?.let(::liftProgress) ?: 0f
+    val f = animatedMs?.let(rhythm::liftProgress) ?: 0f
     val bob = if (motion && elapsed == null) rememberInfiniteTransition(label="待机")
         .animateFloat(0f,1f,infiniteRepeatable(tween(1600,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="浮动").value else 0f
     Box(Modifier.fillMaxWidth().height(height),contentAlignment=Alignment.Center) {
@@ -56,7 +56,7 @@ fun Stage(height: Dp, elapsed: Long? = null, paused: Boolean = false) {
         }) {
             Image(painterResource(R.drawable.art_peach), null, Modifier.fillMaxSize())
             if (animatedMs != null)
-                PeachFace(expressionProgress(animatedMs))
+                PeachFace(rhythm.expressionProgress(animatedMs))
         }
     }
 }

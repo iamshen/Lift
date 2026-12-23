@@ -20,7 +20,7 @@ import java.time.LocalDate
 import kotlin.math.*
 
 @Composable
-fun History(today: LocalDate, log: Map<String,Int>, clear: ()->Unit) {
+fun History(today: LocalDate, log: Map<String,Int>, seconds: Long, clear: ()->Unit) {
     val total = log.values.sum()
     var selected by remember(today) { mutableStateOf(today) }
     var menu by remember { mutableStateOf(false) }
@@ -47,7 +47,8 @@ fun History(today: LocalDate, log: Map<String,Int>, clear: ()->Unit) {
                 Text("$total",fontSize=48.sp,lineHeight=54.sp,fontWeight=FontWeight.Black)
                 Text(" 次",Modifier.padding(bottom=5.dp))
             }
-            Text("练了 ${log.size} 天　·　共 ${(total*(hold+rest)/60.0).roundToInt()} 分钟",fontSize=13.sp)
+            val elapsed = if (seconds in 1..59) "$seconds 秒" else "${(seconds/60.0).roundToInt()} 分钟"
+            Text("练了 ${log.size} 天　·　共 $elapsed",fontSize=13.sp)
         }
     }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {

@@ -1,7 +1,6 @@
 package app.lift
 
 import android.app.NotificationManager
-import android.app.TimePickerDialog
 import android.os.*
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
@@ -48,9 +47,18 @@ class MainActivity : ComponentActivity() {
         var clear by remember { mutableStateOf(false) }
         var time by remember { mutableIntStateOf(db.getInt("time",-1)) }
         var haptics by remember { mutableStateOf(db.getBoolean("haptics", true)) }
+        var rhythm by remember {
+            mutableStateOf(Rhythm(db.getInt("lift", hold), db.getInt("relax", rest)))
+        }
+        var customRhythm by remember {
+            mutableStateOf(Rhythm(db.getInt("customLift", hold), db.getInt("customRelax", rest)))
+        }
+        var seconds by remember {
+            mutableLongStateOf(recordedSeconds(if (db.contains("seconds")) db.getLong("seconds", 0) else null, log.values.sum()))
+        }
         fun cue(previousMs: Long?, currentMs: Long) {
             if (!haptics) return
-            val lifting = stageCue(previousMs, currentMs) ?: return
+            val lifting = rhythm.stageCue(previousMs, currentMs) ?: return
             window.decorView.performHapticFeedback(
                 if (lifting) HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.CLOCK_TICK
             )
@@ -86,12 +94,13 @@ class MainActivity : ComponentActivity() {
                 val next = SystemClock.elapsedRealtime() - origin
                 if (next / 1000 != ms / 1000) cue(ms, next)
                 ms = next
-                if (ms >= duration * 1000) {
+                if (ms >= rhythm.duration * 1000) {
                     running = false
                     today = LocalDate.now()
                     val key = "d:$today"
                     val count = (log[key] ?: 0) + reps
-                    db.edit().putInt(key,count).apply()
+                    seconds += rhythm.duration
+                    db.edit().putInt(key,count).putLong("seconds", seconds).apply()
                     log = log + (key to count)
                     screen = "完成"
                     ms = 0
@@ -111,7 +120,8 @@ class MainActivity : ComponentActivity() {
                 if (clear) {
                     val edit = db.edit()
                     log.keys.forEach { edit.remove(it) }
-                    edit.apply()
+                    seconds = 0
+                    edit.remove("seconds").apply()
                     log = emptyMap()
                     clear = false
                 } else { guide = false; db.edit().putBoolean("read",true).apply() }
@@ -139,35 +149,43 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment=Alignment.CenterHorizontally,
                         verticalArrangement=Arrangement.SpaceBetween) {
                         when (screen) {
-                            "练习" -> Home(today,log["d:$today"] ?: 0,time,stageHeight,
+                            "练习" -> Home(rhythm,today,log["d:$today"] ?: 0,time,stageHeight,
                                 { screen="设置" },{guide=true},{
                                     screen="节奏"
                                     running=true
                                     cue(null, 0)
                                 })
-                            "记录" -> History(today,log) { clear=true }
+                            "记录" -> History(today,log,seconds) { clear=true }
                             "勋章" -> Book(total,((viewport.value-96)/4-48).toInt().coerceIn(70,106))
-                            "节奏" -> Training(ms,running,stageHeight,{running=!running},{home()})
-                            "完成" -> Finished(total,stageHeight,{home()},{screen="记录"})
+                            "节奏" -> Training(rhythm,ms,running,stageHeight,{running=!running},{home()})
+                            "完成" -> Finished(rhythm,total,stageHeight,{home()},{screen="记录"})
 
                             "设置" -> SettingsScreen(
                                 time, haptics,
                                 denied || (time >= 0 && !getSystemService(NotificationManager::class.java).areNotificationsEnabled()),
+                                rhythm = rhythm,
+                                customRhythm = customRhythm,
+                                changeRhythm = { selected, custom ->
+                                    rhythm = selected
+                                    val edit = db.edit().putInt("lift", selected.lift).putInt("relax", selected.relax)
+                                    if (custom) {
+                                        customRhythm = selected
+                                        edit.putInt("customLift", selected.lift).putInt("customRelax", selected.relax)
+                                    }
+                                    edit.apply()
+                                },
                                 back = { home() },
                                 changeHaptics = {
                                     haptics = it
                                     db.edit().putBoolean("haptics", it).apply()
                                 },
                                 disableReminder = { setTime(-1); denied = false }
-                            ) {
-                                val init = if (time<0) 1200 else time
-                                TimePickerDialog(this@MainActivity,{ _,h,m ->
-                                    pending = h*60+m
-                                    denied = false
-                                    if (Build.VERSION.SDK_INT>=33) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                    else if (getSystemService(NotificationManager::class.java).areNotificationsEnabled()) setTime(pending)
-                                    else denied = true
-                                },init/60,init%60,true).show()
+                            ) { selected ->
+                                pending = selected
+                                denied = false
+                                if (Build.VERSION.SDK_INT >= 33) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                else if (getSystemService(NotificationManager::class.java).areNotificationsEnabled()) setTime(pending)
+                                else denied = true
                             }
                         }
                     }

@@ -76,7 +76,7 @@ fun Navigation(screen: String, select: (String)->Unit) {
 }
 
 @Composable
-fun Home(today: LocalDate, count: Int, time: Int, height: Dp, settings: ()->Unit, guide: ()->Unit, start: ()->Unit) {
+fun Home(rhythm: Rhythm, today: LocalDate, count: Int, time: Int, height: Dp, settings: ()->Unit, guide: ()->Unit, start: ()->Unit) {
     Line {
         Text("轻提 LIFT!",fontSize=25.sp,fontWeight=FontWeight.Black,fontStyle=FontStyle.Italic)
         Row(Modifier.clip(CircleShape).background(Color.White.copy(.52f)).clickable(role=Role.Button,onClick=settings)
@@ -92,12 +92,13 @@ fun Home(today: LocalDate, count: Int, time: Int, height: Dp, settings: ()->Unit
     }
     Stage(height)
     Line {
-        listOf(R.drawable.art_timer to "$duration 秒",R.drawable.art_repeat_2 to "$reps 次",
-            R.drawable.art_wind to "提 $hold 松 $rest").forEachIndexed { index,(icon,label) ->
+        listOf(R.drawable.art_timer to "${rhythm.duration} 秒",R.drawable.art_repeat_2 to "$reps 次",
+            R.drawable.art_wind to "提${rhythm.lift} 松${rhythm.relax}").forEachIndexed { index,(icon,label) ->
             if(index!=0) VerticalDivider(Modifier.height(42.dp),color=ink.copy(.2f))
-            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+            val weight = when (index) { 0 -> 1f; 1 -> .8f; else -> 1.4f }
+            Column(Modifier.weight(weight),horizontalAlignment=Alignment.CenterHorizontally) {
                 Glyph(icon,19)
-                Text(label,fontWeight=FontWeight.Bold)
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }
     }
@@ -110,8 +111,16 @@ fun Home(today: LocalDate, count: Int, time: Int, height: Dp, settings: ()->Unit
 @Composable
 fun SettingsScreen(
     time: Int, haptics: Boolean, denied: Boolean, back: () -> Unit,
-    changeHaptics: (Boolean) -> Unit, disableReminder: () -> Unit, pickTime: () -> Unit
+    rhythm: Rhythm, customRhythm: Rhythm, changeRhythm: (Rhythm, Boolean) -> Unit,
+    changeHaptics: (Boolean) -> Unit, disableReminder: () -> Unit, confirmTime: (Int) -> Unit
 ) {
+    var choosingTime by remember { mutableStateOf(false) }
+    if (choosingTime) {
+        ReminderTimeSheet(if (time < 0) 20 * 60 else time, dismiss = { choosingTime = false }) {
+            choosingTime = false
+            confirmTime(it)
+        }
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Line {
             IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = "返回首页" }) {
@@ -120,6 +129,8 @@ fun SettingsScreen(
             Heading("设置")
             Spacer(Modifier.width(48.dp))
         }
+        RhythmSetting(rhythm, customRhythm, changeRhythm)
+        HorizontalDivider(color = ink.copy(.1f))
         Row(Modifier.fillMaxWidth().toggleable(haptics, role = Role.Switch, onValueChange = changeHaptics)
             .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -129,7 +140,7 @@ fun SettingsScreen(
             Switch(checked = haptics, onCheckedChange = null)
         }
         HorizontalDivider(color = ink.copy(.1f))
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "选择时间", onClick = pickTime)
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "选择时间", onClick = { choosingTime = true })
             .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("每日提醒", fontWeight = FontWeight.Bold)
@@ -144,8 +155,8 @@ fun SettingsScreen(
 }
 
 @Composable
-fun Training(ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()->Unit) {
-    val p = phase((ms/1000).toInt()) ?: return
+fun Training(rhythm: Rhythm, ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()->Unit) {
+    val p = rhythm.phase((ms/1000).toInt()) ?: return
     Line {
         IconButton(onClick={ if(running) toggle() else exit() },
             modifier=Modifier.background(Color.White.copy(.55f),CircleShape)
@@ -163,7 +174,7 @@ fun Training(ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()-
             Text(" 秒",Modifier.padding(bottom=10.dp))
         }
     }
-    Stage(height, ms, paused = !running)
+    Stage(height, ms, paused = !running, rhythm = rhythm)
     Text("自然呼吸，不要憋气")
     Column(horizontalAlignment=Alignment.CenterHorizontally) {
         Action(if(running) "暂停" else "继续",if(running) R.drawable.art_pause else R.drawable.art_play,toggle)
@@ -172,10 +183,10 @@ fun Training(ms: Long, running: Boolean, height: Dp, toggle: ()->Unit, exit: ()-
 }
 
 @Composable
-fun Finished(total: Int, height: Dp, home: ()->Unit, history: ()->Unit) {
+fun Finished(rhythm: Rhythm, total: Int, height: Dp, home: ()->Unit, history: ()->Unit) {
     Column(horizontalAlignment=Alignment.CenterHorizontally) {
         Heading("提得漂亮！",34)
-        Text("$reps 次轻提 · $duration 秒")
+        Text("$reps 次轻提 · ${rhythm.duration} 秒")
     }
     Stage(height)
     Column(horizontalAlignment=Alignment.CenterHorizontally) {
