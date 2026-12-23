@@ -4,10 +4,19 @@
  classes = {};
  objectVersion = 77;
  objects = {
- AB0000000000000000000001 = {isa = PBXProject; attributes = { LastUpgradeCheck = 1600; }; buildConfigurationList = AB0000000000000000000002; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", Base); mainGroup = AB0000000000000000000003; productRefGroup = AB0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AB0000000000000000000005); };
+ AC0000000000000000000001 = {isa = PBXNativeTarget; buildConfigurationList = AC0000000000000000000004; buildPhases = (AC0000000000000000000005); buildRules = (); dependencies = (AC0000000000000000000006); fileSystemSynchronizedGroups = (AC0000000000000000000002); name = LiftUITests; productName = LiftUITests; productReference = AC0000000000000000000003; productType = "com.apple.product-type.bundle.ui-testing"; };
+ AC0000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = LiftUITests; sourceTree = "<group>"; };
+ AC0000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = LiftUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+ AC0000000000000000000004 = {isa = XCConfigurationList; buildConfigurations = (AC0000000000000000000008,AC0000000000000000000009); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ AC0000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ AC0000000000000000000006 = {isa = PBXTargetDependency; target = AB0000000000000000000005; targetProxy = AC0000000000000000000007; };
+ AC0000000000000000000007 = {isa = PBXContainerItemProxy; containerPortal = AB0000000000000000000001; proxyType = 1; remoteGlobalIDString = AB0000000000000000000005; remoteInfo = Lift; };
+ AC0000000000000000000008 = {isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = app.lift.uitests; PRODUCT_NAME = LiftUITests; TEST_TARGET_NAME = Lift; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+ AC0000000000000000000009 = {isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = app.lift.uitests; PRODUCT_NAME = LiftUITests; TEST_TARGET_NAME = Lift; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+ AB0000000000000000000001 = {isa = PBXProject; attributes = { LastUpgradeCheck = 1600; }; buildConfigurationList = AB0000000000000000000002; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", Base); mainGroup = AB0000000000000000000003; productRefGroup = AB0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AB0000000000000000000005,AC0000000000000000000001); };
  AB0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AB0000000000000000000006,AB0000000000000000000007); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
- AB0000000000000000000003 = {isa = PBXGroup; children = (AB0000000000000000000008,AB0000000000000000000016,AB0000000000000000000004); sourceTree = "<group>"; };
- AB0000000000000000000004 = {isa = PBXGroup; children = (AB0000000000000000000009); name = Products; sourceTree = "<group>"; };
+ AB0000000000000000000003 = {isa = PBXGroup; children = (AC0000000000000000000002,AB0000000000000000000008,AB0000000000000000000016,AB0000000000000000000004); sourceTree = "<group>"; };
+ AB0000000000000000000004 = {isa = PBXGroup; children = (AB0000000000000000000009,AC0000000000000000000003); name = Products; sourceTree = "<group>"; };
  AB0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = AB0000000000000000000010; buildPhases = (AB0000000000000000000011,AB0000000000000000000012,AB0000000000000000000013); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (AB0000000000000000000008); name = Lift; productName = Lift; productReference = AB0000000000000000000009; productType = "com.apple.product-type.application"; };
  AB0000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
  AB0000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; SWIFT_VERSION = 5.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; }; name = Release; };

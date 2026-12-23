@@ -64,7 +64,7 @@ struct Settings: View {
                             Text("\(r.duration) 秒")
                             if rhythm == r { glyph("check") }
                         }.contentShape(Rectangle())
-                    }
+                    }.accessibilityIdentifier("preset-\(i)")
                 }
                 Button {
                     draft = Rhythm(lift:customLift,relax:customRelax)
@@ -94,7 +94,7 @@ struct Settings: View {
                     Text(rhythm.name)
                     glyph("chevron-right",18)
                 }.contentShape(Rectangle())
-            }.sheet(isPresented:$choosing) { picker }
+            }.accessibilityIdentifier("rhythm").sheet(isPresented:$choosing) { picker }
             Divider()
             Toggle(isOn:$vibration) { row("阶段震动","提起、放松时轻震") }.tint(gridColors[3])
             Divider()
@@ -109,7 +109,7 @@ struct Settings: View {
                     Text(time.isEmpty ? "选择时间" : time)
                     glyph("chevron-right",18)
                 }.contentShape(Rectangle())
-            }.sheet(isPresented:$reminder) {
+            }.accessibilityIdentifier("reminder").sheet(isPresented:$reminder) {
                 VStack {
                     Text("每日提醒").font(.title2.bold())
                     DatePicker("提醒时间",selection:$choice,displayedComponents:.hourAndMinute)

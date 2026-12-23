@@ -34,7 +34,7 @@ struct Book: View {
                                 Text(locked ? "累计 \(limits[i]) 次" : "已获得")
                             }.font(.caption)
                         }.frame(maxWidth:.infinity).contentShape(Rectangle())
-                    }
+                    }.accessibilityIdentifier("badge-\(i)")
                 }
             }
         }
@@ -68,7 +68,7 @@ struct History: View {
                         RoundedRectangle(cornerRadius:4).strokeBorder(ink,lineWidth:2)
                     }
                 }.aspectRatio(1,contentMode:.fit)
-        }.accessibilityLabel("\(dayKey(day))，\(n) 组，\(n*reps) 次")
+        }.accessibilityLabel("\(dayKey(day))，\(n) 组，\(n*reps) 次").accessibilityIdentifier("day-\(dayKey(day))")
     }
     private var grid: some View {
         VStack(spacing:4) {
@@ -94,7 +94,7 @@ struct History: View {
                 }
             }
             Text("\(shortDay(selected))　\(groups(selected)) 组 · \(groups(selected)*reps) 次")
-                .font(.subheadline).frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
+                .font(.subheadline).frame(maxWidth:.infinity,alignment:.leading).padding(.top,8).accessibilityIdentifier("selected-day")
         }
     }
     private func bar(_ date: Date, maximum: Int) -> some View {
@@ -109,7 +109,7 @@ struct History: View {
                 Text(calendar.isDate(date,inSameDayAs:today) ? "今" : "\(calendar.component(.day,from:date))")
                     .font(.footnote).fontWeight(active ? .heavy : .regular)
             }.frame(maxWidth:.infinity,minHeight:98).contentShape(Rectangle())
-        }.accessibilityLabel("\(dayKey(date))，\(n) 组")
+        }.accessibilityLabel("\(dayKey(date))，\(n) 组").accessibilityIdentifier("bar-\(dayKey(date))")
     }
     var body: some View {
         let week = (-6...0).map { shifted(today,$0) }
@@ -130,7 +130,7 @@ struct History: View {
             VStack(alignment:.leading,spacing:4) {
                 Text("累计轻提").bold()
                 HStack(alignment:.firstTextBaseline) {
-                    Text("\(records.total)").font(.system(size:48,weight:.black)).minimumScaleFactor(0.6)
+                    Text("\(records.total)").font(.system(size:48,weight:.black)).minimumScaleFactor(0.6).accessibilityIdentifier("total")
                     Text("次")
                 }
                 Text("练了 \(records.days.count) 天　·　共 \(duration)").font(.footnote)

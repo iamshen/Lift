@@ -103,7 +103,7 @@ private struct PracticeView: View {
                         Text(["练习","记录","勋章"][i]).font(.caption).fontWeight(current ? .bold : .regular)
                     }.padding(.vertical,8).frame(maxWidth:.infinity).contentShape(Rectangle())
                         .foregroundStyle(current ? ink : ink.opacity(0.65))
-                }.accessibilityAddTraits(current ? .isSelected : [])
+                }.accessibilityIdentifier("tab-\(i)").accessibilityAddTraits(current ? .isSelected : [])
             }
         }.background(paper)
     }
@@ -177,7 +177,7 @@ private struct PracticeView: View {
             Text("自然呼吸，不要憋气")
             Spacer(minLength:0)
             primary(running ? "暂停" : "继续",icon:running ? "pause" : "play") { running.toggle() }
-            Button("结束且不记录",action:home).frame(minHeight:44)
+            Button("结束且不记录",action:home).frame(minHeight:44).accessibilityIdentifier("discard")
         }
     }
 
