@@ -1,5 +1,13 @@
 import SwiftUI
 
+private func reduceMotion(_ system: Bool) -> Bool {
+    #if CI_CAPTURE && targetEnvironment(simulator)
+    return system || ProcessInfo.processInfo.arguments.contains("-staticMotion")
+    #else
+    return system
+    #endif
+}
+
 func glyph(_ name: String, _ size: CGFloat = 22) -> some View {
     Image(name).resizable().renderingMode(.template).scaledToFit()
         .frame(width: size,height: size).accessibilityHidden(true)
@@ -9,7 +17,8 @@ struct Stage: View {
     var rhythm = Rhythm()
     var elapsed: Double? = nil
     var running = false
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.accessibilityReduceMotion) private var systemReduced
+    private var reduced: Bool { reduceMotion(systemReduced) }
     @State private var bob = false
 
     var body: some View {
@@ -62,9 +71,10 @@ private struct Face: View {
             var mouth = Path()
             mouth.move(to: CGPoint(x:139+6*t,y:138+4*t))
             mouth.addQuadCurve(to: CGPoint(x:167-6*t,y:136+4*t),control: CGPoint(x:153,y:144-6*t))
-            mouth.addQuadCurve(to: CGPoint(x:139+6*t,y:138+4*t),control: CGPoint(x:154,y:166-28*t))
+            mouth.addQuadCurve(to: CGPoint(x:139+6*t,y:138+4*t),control: CGPoint(x:154,y:166-26*t))
             c.fill(mouth,with:.color(ink))
             c.stroke(mouth,with:.color(ink),style:line)
+            c.fill(Path(ellipseIn:CGRect(x:153-7*(1-t),y:146-5*t,width:14*(1-t),height:5*(1-t))),with:.color(coral))
         }
     }
 }
@@ -73,7 +83,7 @@ struct Confetti: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var flying = false
     var body: some View {
-        if !reduced {
+        if !reduceMotion(reduced) {
             ZStack {
                 ForEach(0..<54, id: \.self) { i in
                     let a = Double(i)*2.4

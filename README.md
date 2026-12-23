@@ -20,7 +20,7 @@
 
 ## 跟着运动桃练一组
 
-- **练习**　默认轻提 3 秒，放松 5 秒，6 次共 48 秒。Android 可在设置中切换节奏或自定义。
+- **练习**　默认轻提 3 秒，放松 5 秒，6 次共 48 秒。可在设置中切换节奏、自定义秒数或关闭阶段震动。
 - **提醒**　自选时间，锁屏只写「留一分钟给自己」。
 - **记录**　近 13 周格子和 7 天柱状图，点开查看每天的次数。
 - **勋章**　累计解锁 8 张贴纸，休息几天也不会清零。
@@ -43,7 +43,16 @@ cd android
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-Windows 使用 `gradlew.bat`。iOS 源码仍在开发中，暂无安装包。
+Windows 使用 `gradlew.bat`。iOS 仍在开发中，暂无安装包。在 Mac 上用 Xcode 16.4 打开 ios/Lift.xcodeproj，选择 iPhone 模拟器运行。也可从仓库根目录执行以下检查。
+
+```sh
+python3 tools/generate.py --check
+cd ios
+swiftc Lift/Tokens.swift Lift/Practice.swift PracticeTests.swift -o /tmp/lift-tests && /tmp/lift-tests
+xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug -destination 'generic/platform=iOS Simulator' build
+```
+
+GitHub Actions 的 Native checks 另行生成模拟器截图和录屏，下载 iphone-preview 查看，保留 7 天。
 
 ## Android 发布
 

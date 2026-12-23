@@ -3,7 +3,13 @@ import SwiftUI
 @main
 struct LiftApp: App {
     var body: some Scene {
-        WindowGroup { PracticeView().preferredColorScheme(.light).environment(\.locale, Locale(identifier:"zh_CN")) }
+        WindowGroup {
+            PracticeView()
+                #if CI_CAPTURE && targetEnvironment(simulator)
+                .frame(width: ProcessInfo.processInfo.arguments.contains("-compact") ? 320 : nil)
+                #endif
+                .preferredColorScheme(.light).environment(\.locale, Locale(identifier:"zh_CN"))
+        }
     }
 }
 

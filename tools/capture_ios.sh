@@ -44,3 +44,25 @@ for page in history book settings; do
     sleep 4
     capture "$page"
 done
+
+# Inspect only synthetic data from this newly installed simulator.
+check_records() {
+    python3 - "$data/Library/Preferences/app.lift.practice.plist" "$1" "$2" <<'PY'
+import json, plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    record = json.loads(plistlib.load(file)["records"])
+assert sum(record["days"].values()) == int(sys.argv[2])
+assert record["seconds"] == int(sys.argv[3])
+print("Verified practice count and total duration")
+PY
+}
+check_records 6 48
+xcrun simctl launch --terminate-running-process "$device" app.lift.practice -lift 10 -relax 10 -read YES -compact -staticMotion -capturePractice
+sleep 8
+capture compact
+xcrun simctl launch --terminate-running-process "$device" app.lift.practice -lift 1 -relax 1 -read YES -capturePractice
+sleep 23
+xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES -history
+sleep 5
+capture combined
+check_records 12 60

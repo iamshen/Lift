@@ -116,7 +116,7 @@ struct History: View {
         let counts = week.map(groups)
         let seconds = records.seconds
         let duration = (1...59).contains(seconds) ? "\(seconds) 秒" : "\((seconds+30)/60) 分钟"
-        VStack(spacing:24) {
+        VStack(spacing:12) {
             HStack {
                 Text("练习记录").font(.title.bold())
                 Spacer()
