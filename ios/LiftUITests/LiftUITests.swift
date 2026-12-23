@@ -38,11 +38,15 @@ final class LiftUITests: XCTestCase {
         tap("知道了")
         tap("开始练习")
         sleep(2)
-        tap("暂停")
+        tap("pause-resume")
         see("已暂停，请放松")
+        let countdown = app.descendants(matching:.any)["countdown"].firstMatch
+        let frozen = countdown.label
+        XCTAssertFalse(frozen.isEmpty)
         sleep(10)
         see("已暂停，请放松")
-        tap("继续")
+        XCTAssertEqual(countdown.label,frozen)
+        tap("pause-resume")
         XCUIDevice.shared.press(.home)
         sleep(60)
         app.activate()
@@ -103,7 +107,11 @@ final class LiftUITests: XCTestCase {
         see("自定义节奏")
         tap("返回节奏选择")
         tap("自定义")
-        for (index, count) in [2,4].enumerated() {
+        let plus = app.steppers.firstMatch.coordinate(withNormalizedOffset:CGVector(dx:1,dy:0.5))
+            .withOffset(CGVector(dx:-23,dy:0))
+        plus.tap()
+        see("6 次 · 54 秒")
+        for (index, count) in [3,4].enumerated() {
             let stepper = app.steppers.element(boundBy:index)
             XCTAssertTrue(stepper.waitForExistence(timeout:5))
             let minus = stepper.coordinate(withNormalizedOffset:CGVector(dx:1,dy:0.5))
@@ -129,6 +137,20 @@ final class LiftUITests: XCTestCase {
         tap("完成")
         tap("tab-1")
         total(12)
+        for n in [18,24,30] {
+            tap("tab-0")
+            tap("开始练习")
+            see("提得漂亮！",timeout:30)
+            if n == 30 { see("新勋章 · 摸鱼有术") }
+            tap("查看记录")
+            total(n)
+            XCTAssertTrue(app.staticTexts["selected-day"].label.contains("\(n/6) 组"))
+        }
+        tap("tab-2")
+        see("2 / 8")
+        tap("badge-1")
+        see("已获得 · 累计 30 次解锁")
+        tap("关闭")
     }
 
     func test05Reminder() {
@@ -145,19 +167,21 @@ final class LiftUITests: XCTestCase {
         XCTAssertTrue(allow.waitForExistence(timeout:15))
         allow.tap()
         XCTAssertTrue(app.buttons["关闭提醒"].waitForExistence(timeout:10))
+        let before = app.buttons["reminder"].label
         tap("reminder")
         wheels.element(boundBy:1).swipeUp()
         tap("确定")
         XCTAssertTrue(app.buttons["关闭提醒"].waitForExistence(timeout:10))
+        XCTAssertNotEqual(app.buttons["reminder"].label,before)
     }
 
     func test06ClearAndDisable() {
         tap("tab-1")
-        total(12)
+        total(30)
         tap("记录管理")
         tap("清除记录")
         tap("取消")
-        total(12)
+        total(30)
         tap("记录管理")
         tap("清除记录")
         tap("确认清除")
@@ -171,7 +195,35 @@ final class LiftUITests: XCTestCase {
         tap("返回首页")
         tap("开始练习")
         tap("暂停")
-        tap("discard")
+        see("已暂停，请放松")
+        tap("结束且不记录")
+        app.terminate()
+        app.launch()
+        tap("tab-1")
+        total(0)
+    }
+}
+
+final class DeniedTests: XCTestCase {
+    func testDeclineAndPractice() {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier:"app.lift.declined")
+        app.launch()
+        app.buttons["知道了"].tap()
+        app.buttons["设置"].tap()
+        app.buttons["reminder"].tap()
+        app.buttons["确定"].tap()
+        let system = XCUIApplication(bundleIdentifier:"com.apple.springboard")
+        let deny = system.buttons.matching(NSPredicate(format:"label IN %@", ["Don’t Allow","Don't Allow","不允许"])).firstMatch
+        XCTAssertTrue(deny.waitForExistence(timeout:15))
+        deny.tap()
+        XCTAssertTrue(app.staticTexts["请在系统设置中允许通知"].waitForExistence(timeout:10))
+        XCTAssertFalse(app.buttons["关闭提醒"].exists)
+        app.buttons["返回首页"].tap()
+        app.buttons["开始练习"].tap()
+        XCTAssertTrue(app.buttons["pause-resume"].waitForExistence(timeout:10))
+        app.buttons["pause-resume"].tap()
+        app.buttons["discard"].tap()
     }
 }
 #endif

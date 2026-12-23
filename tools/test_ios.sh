@@ -13,27 +13,41 @@ print(next((d for d in phones if d["name"] == "iPhone 16"),phones[0])["udid"])
 xcrun simctl bootstatus "$device" -b &
 boot=$!
 args=(-project Lift.xcodeproj -scheme LiftInteractions -destination "id=$device"
-      -derivedDataPath "$RUNNER_TEMP/LiftUI" -parallel-testing-enabled NO
-      LIFT_BUNDLE_ID=app.lift.interactions)
-xcodebuild "${args[@]}" build-for-testing
-wait "$boot"
-xcrun simctl io "$device" recordVideo --codec=h264 "$out/interactions.mp4" >"$RUNNER_TEMP/video.log" 2>&1 &
-recorder=$!
+      -derivedDataPath "$RUNNER_TEMP/LiftUI" -parallel-testing-enabled NO)
+
+record_suite() {
+    local name="$1" filter="$2" status=0
+    local result="$RUNNER_TEMP/$name.xcresult"
+    local build=("${args[@]}" "LIFT_BUNDLE_ID=app.lift.$name")
+    xcodebuild "${build[@]}" build-for-testing
+    xcrun simctl io "$device" recordVideo --codec=h264 "$out/$name.mp4" >"$RUNNER_TEMP/video.log" 2>&1 &
+    recorder=$!
+    trap stop_video EXIT
+    until grep -q 'Recording started' "$RUNNER_TEMP/video.log" || test -s "$out/$name.mp4"; do
+        kill -0 "$recorder"
+        sleep 1
+    done
+    xcodebuild "${build[@]}" -resultBundlePath "$result" "$filter" test-without-building || status=$?
+    stop_video
+    trap - EXIT
+    test -s "$out/$name.mp4"
+    xcrun xcresulttool get test-results summary --path "$result" > "$out/$name.json"
+    python3 - "$out/$name.json" "$3" <<'PY'
+import json, sys
+with open(sys.argv[1]) as file:
+    report = json.load(file)
+if report["passedTests"] != int(sys.argv[2]):
+    raise SystemExit("Unexpected number of passing tests")
+PY
+    return "$status"
+}
+
 stop_video() {
     kill -INT "$recorder" || true
     wait "$recorder" || true
     cat "$RUNNER_TEMP/video.log"
 }
-trap stop_video EXIT
-until grep -q 'Recording started' "$RUNNER_TEMP/video.log" || test -s "$out/interactions.mp4"; do
-    kill -0 "$recorder"
-    sleep 1
-done
-result="$RUNNER_TEMP/Lift.xcresult"
-status=0
-xcodebuild "${args[@]}" -resultBundlePath "$result" test-without-building || status=$?
-stop_video
-trap - EXIT
-test -s "$out/interactions.mp4"
-xcrun xcresulttool get test-results summary --path "$result" > "$out/summary.json"
-exit "$status"
+
+wait "$boot"
+record_suite interactions -only-testing:LiftUITests/LiftUITests 6
+record_suite declined -only-testing:LiftUITests/DeniedTests 1

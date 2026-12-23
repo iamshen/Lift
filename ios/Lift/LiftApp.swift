@@ -171,12 +171,13 @@ private struct PracticeView: View {
             HStack(alignment:.firstTextBaseline) {
                 Text("\(phase.left)").font(.system(size:64,weight:.black,design:.rounded))
                 Text("秒")
-            }.accessibilityElement(children:.combine)
+            }.accessibilityElement(children:.combine).accessibilityIdentifier("countdown")
             Spacer(minLength:4)
             Stage(rhythm:rhythm,elapsed:elapsed,running:running).frame(height:height)
             Text("自然呼吸，不要憋气")
             Spacer(minLength:0)
             primary(running ? "暂停" : "继续",icon:running ? "pause" : "play") { running.toggle() }
+                .accessibilityIdentifier("pause-resume")
             Button("结束且不记录",action:home).frame(minHeight:44).accessibilityIdentifier("discard")
         }
     }
