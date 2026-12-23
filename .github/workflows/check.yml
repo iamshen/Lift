@@ -33,6 +33,11 @@ jobs:
           xcodebuild -project Lift.xcodeproj -scheme Lift -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Lift" \
             SWIFT_ACTIVE_COMPILATION_CONDITIONS=CI_CAPTURE build
+      - name: Verify Lift identity
+        run: |
+          plist="$RUNNER_TEMP/Lift/Build/Products/Debug-iphonesimulator/Lift.app/Info.plist"
+          test "$(plutil -extract CFBundleDisplayName raw "$plist")" = "轻提"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "app.lift.practice"
       - name: Capture iPhone practice
         timeout-minutes: 20
         run: bash tools/capture_ios.sh "$RUNNER_TEMP/Lift/Build/Products/Debug-iphonesimulator/Lift.app"

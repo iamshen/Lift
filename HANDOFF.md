@@ -49,5 +49,7 @@ v1.1.0（versionCode 3）及以前没有 update.json，首个支持自更新的�
 
 ## XCUITest
 
+Windows 脚本读写 Lift.xcconfig 时显式指定 UTF-8。默认编码可能把中文名称写成乱码但仍能编译。CI 的 Verify Lift identity 检查生成的 Info.plist，名称应为「轻提」，包标识应为 app.lift.practice。
+
 - 在全新、无个人数据的 GitHub macOS 运行器上执行 tools/test_ios.sh。LiftInteractions 用独立包标识 app.lift.interactions 和 app.lift.declined，分别允许、拒绝系统通知，避免权限相互干扰。正式标识仍为 app.lift.practice。
 - 主流程 6 个用例按编号共享模拟数据（先完整一组，再加四组，最后清空），不可乱序或并行。拒绝授权单独执行。新增用例时同步脚本内的通过数检查，避免测试未被发现却显示成功。下载 iphone-interactions 中的两段 MP4 和 JSON 报告，后台等待 60 秒时显示模拟器桌面属预期。
