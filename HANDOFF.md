@@ -42,6 +42,8 @@ v1.1.0（versionCode 3）及以前没有 update.json，首个支持自更新的�
 
 ## iOS 运动桃复验
 
+模拟器重启后记录页已显示 12 次，直接读 Library/Preferences 的 plist 仍可能读到旧次数。只在 CI_CAPTURE 模拟器中由重启后的记录页输出汇总，核对日志 Reloaded count and duration 的 6 48 与 12 60。
+
 - 旧 days 只存次数，按每次 8 秒迁移。首次完成后以单个 records 保存每日次数和累计秒数。Swift 测试命令见 README。CI 从全新模拟器开始，标准组后检查 6 次、48 秒，退出未完成组再完成 1/1 后检查 12 次、60 秒。不要在有用户数据的设备运行录制脚本。
 - 含 Spacer 的多段记录页会累加 VStack 间距。查看 history.png 和 combined.png，确保七天日期在底栏上方。compact.png 使用 320 点内容宽度和强制静态动效，不能替代系统设置和真机验证。
 - Artwork.xcassets 的 SVG 由生成器同步。AppIcon 单独从 peach.svg 放在 300 × 300 黄色画布、下移 35 单位，渲染为 1024 × 1024 无透明通道 PNG。

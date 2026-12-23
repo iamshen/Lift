@@ -254,7 +254,14 @@ private struct PracticeView: View {
         #if CI_CAPTURE && targetEnvironment(simulator)
         .task {
             let args = ProcessInfo.processInfo.arguments
-            if args.contains("-history") { screen = .history }
+            if args.contains("-history") {
+                screen = .history
+                // Publish only the reloaded totals from the isolated CI run.
+                if let key = args.first(where: { ["-first-group", "-combined"].contains($0) }) {
+                    let file = URL.documentsDirectory.appending(path: "check" + key)
+                    try? "\(records.total) \(records.seconds)".write(to:file, atomically:true, encoding:.utf8)
+                }
+            }
             if args.contains("-book") { screen = .book }
             if args.contains("-settings") { screen = .settings }
             guard args.contains("-capturePractice") else { return }

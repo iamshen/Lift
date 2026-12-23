@@ -39,30 +39,37 @@ wait "$recorder"
 trap - EXIT
 cat "$RUNNER_TEMP/record.log"
 test -s practice.mp4
-for page in history book settings; do
+check_records() {
+    local report="$data/Documents/check-$1"
+    for _ in {1..30}; do
+        if test -f "$report"; then
+            local actual
+            actual=$(cat "$report")
+            echo "Reloaded count and duration: $actual (expected $2)"
+            test "$actual" = "$2"
+            return
+        fi
+        sleep 1
+    done
+    echo "Missing reload report: $1" >&2
+    return 1
+}
+xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES -history -first-group
+check_records first-group "6 48"
+sleep 4
+capture history
+for page in book settings; do
     xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES "-$page"
     sleep 4
     capture "$page"
 done
 
-# Inspect only synthetic data from this newly installed simulator.
-check_records() {
-    python3 - "$data/Library/Preferences/app.lift.practice.plist" "$1" "$2" <<'PY'
-import json, plistlib, sys
-with open(sys.argv[1], "rb") as file:
-    record = json.loads(plistlib.load(file)["records"])
-assert sum(record["days"].values()) == int(sys.argv[2])
-assert record["seconds"] == int(sys.argv[3])
-print("Verified practice count and total duration")
-PY
-}
-check_records 6 48
 xcrun simctl launch --terminate-running-process "$device" app.lift.practice -lift 10 -relax 10 -read YES -compact -staticMotion -capturePractice
 sleep 8
 capture compact
 xcrun simctl launch --terminate-running-process "$device" app.lift.practice -lift 1 -relax 1 -read YES -capturePractice
 sleep 23
-xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES -history
+xcrun simctl launch --terminate-running-process "$device" app.lift.practice -read YES -history -combined
+check_records combined "12 60"
 sleep 5
 capture combined
-check_records 12 60
