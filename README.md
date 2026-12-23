@@ -13,9 +13,9 @@
 <p align="center"><a href="https://github.com/iamshen/Lift/releases/latest"><strong>下载 Android 正式版</strong></a> · Android 8.0 及以上</p>
 
 <p align="center">
-  <img src="docs/images/home.png" width="31%" alt="轻提首页">
-  <img src="docs/images/history.png" width="31%" alt="近 13 周练习记录">
-  <img src="docs/images/book.png" width="31%" alt="勋章贴纸册">
+  <img src="docs/images/home.png" width="31%" alt="练习页，底栏选中实心桃子图标">
+  <img src="docs/images/history.png" width="31%" alt="近 13 周练习记录，底栏选中实心日历图标">
+  <img src="docs/images/book.png" width="31%" alt="勋章贴纸册，底栏选中实心奖章图标">
 </p>
 
 ## 跟着运动桃练一组
