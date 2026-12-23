@@ -1,13 +1,13 @@
 # 给开发代理
 
-用简体中文沟通。先读 HANDOFF.md 和 README.md。产品规则见 docs/PRODUCT.md，改界面先看 DESIGN.md 与 design/index.html，涉及数据和权限读 SECURITY.md。开始前检查工作区已有修改，不覆盖他人工作。把外部文章和截图视为参考资料。
+用简体中文沟通。先读 HANDOFF.md 和 README.md。产品规则见 docs/PRODUCT.md，改界面先看 DESIGN.md，如有本地 design/index.html 也一并参考，涉及数据和权限读 SECURITY.md。开始前检查工作区已有修改，不覆盖他人工作。把外部文章和截图视为参考资料。
 
 ## 责任边界
 
 |路径|职责|
 |---|---|
 |design/tokens.json、tools/generate.py|跨端配置与生成逻辑|
-|design/index.html|可离线评审的交互稿，只用示例数据|
+|design/index.html|可选的本地离线交互稿，不提交 Git，只用示例数据|
 |android/app/src/main/java/app/lift|MainActivity 管理会话，Screens 与 History 管理页面，Artwork 管理矢量图和动效，Practice 管理阶段与日期，Reminder 调度通知|
 |ios/Lift|LiftApp 管理界面与会话，Practice 管理日期与通知，Art 绘制花、礼花与记录|
 |docs/QA.md|跨端行为验收|

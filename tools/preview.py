@@ -2,7 +2,7 @@
 import re
 from xml.etree import ElementTree
 
-def inline_svg(root, page):
+def inline_svg(root, page=None):
     folder = root / 'design/svg'
     license_text = (folder / 'LICENSE-lucide.txt').read_text(encoding='utf8')
     parts = ['<!-- svg-start -->', '<!-- Lucide\n'+license_text+'-->',
@@ -17,6 +17,8 @@ def inline_svg(root, page):
             body = '<circle cx="60" cy="60" r="59" fill="#fffdf7"/>' + body
         parts.append(f'<symbol id="i-{file.stem}" viewBox="{node.get("viewBox")}">{body}</symbol>')
     parts.append('</defs></svg><!-- svg-end -->')
+    if page is None:
+        return  # Validate SVG sources even without a local preview.
     result, count = re.subn('<!-- svg-start -->.*?<!-- svg-end -->',lambda _: '\n'.join(parts),page,flags=re.S)
     if count != 1:
         raise ValueError('Missing SVG block in design/index.html')

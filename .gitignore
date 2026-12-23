@@ -29,3 +29,4 @@ __pycache__/
 **/.cxx/
 *.log
 /openspec/
+/design/index.html

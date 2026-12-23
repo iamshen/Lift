@@ -32,7 +32,10 @@ for name, values in [('limits',list(map(int,spec['badges']))),('names',list(spec
     sw += f'let {name} = {data}\n'
 emit('android/app/src/main/java/app/lift/Tokens.kt',kt)
 emit('ios/Lift/Tokens.swift',sw)
-page = (root/'design/index.html').read_text(encoding='utf8')
 from preview import inline_svg
-page = inline_svg(root, page)
-emit('design/index.html',re.sub('const spec=.*',lambda m:'const spec='+json.dumps(spec,ensure_ascii=False,separators=(',',':')),page))
+preview = root/'design/index.html'
+if preview.is_file():
+    page = inline_svg(root, preview.read_text(encoding='utf8'))
+    emit('design/index.html',re.sub('const spec=.*',lambda m:'const spec='+json.dumps(spec,ensure_ascii=False,separators=(',',':')),page))
+else:
+    inline_svg(root)

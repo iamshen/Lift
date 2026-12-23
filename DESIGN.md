@@ -1,6 +1,6 @@
 # 轻提 · 打工桃设计稿 v2
 
-本规范对应 design/index.html。Android 已采用运动桃、SVG 矢量图、三页底栏与两列贴纸。iOS 暂保留旧版颜色、导航和花瓣动效。
+本地交互稿 design/index.html 可选，不随仓库分发。Android 已采用运动桃、SVG 矢量图、三页底栏与两列贴纸。iOS 暂保留旧版颜色、导航和花瓣动效。
 
 ## 视觉语言
 

@@ -3,7 +3,7 @@
 ## 构建
 
 - 使用 JDK 17，安装 SDK Platform 36 和 Build Tools 37.0.0。只读 SDK 无法自动补装缺失版本。先检查 java -version 与 gradlew --version，再运行 README 中的任务。
-- 仓库根目录用 Python 3.10+ 运行 python tools/generate.py --check。改动设计配置或 SVG 后先运行 python tools/generate.py，提交生成文件。离线 HTML 内嵌 SVG，避免 file 协议下的资源访问问题。
+- 仓库根目录用 Python 3.10+ 运行 python tools/generate.py --check。改动设计配置或 SVG 后先运行 python tools/generate.py，提交生成的 Tokens.kt 和 Tokens.swift。design/index.html 仅本地保留，生成脚本只更新已有交互稿。修改脚本后，在本地和不含交互稿的 git archive 中分别运行 --check，确认 CI 不依赖本地文件。
 - Android 通过 importArtwork 将 design/svg 转为 VectorDrawable。升级 Android Gradle Plugin 后复核旋转、描边、锁定贴纸与自适应图标。Windows 使用 gradlew.bat。
 
 ## 发布
