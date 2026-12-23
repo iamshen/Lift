@@ -24,7 +24,8 @@
 - **提醒**　自选时间，锁屏只写「留一分钟给自己」。
 - **记录**　近 13 周格子和 7 天柱状图，点开查看每天的次数。
 - **勋章**　累计解锁 8 张贴纸，休息几天也不会清零。
-- **隐私**　免注册，离线使用，记录保存在本机。
+- **隐私**　免注册，练习和记录可离线使用，记录保存在本机。
+- **Android 更新**　设置中可手动检查。默认启动时连接 GitHub，每 24 小时最多自动检查一次，可关闭。确认下载后按系统提示允许安装并确认更新。跳过的版本仍可手动检查。
 
 <details>
 <summary>看跟练和礼花动效（节选）</summary>
@@ -43,6 +44,14 @@ cd android
 ```
 
 Windows 使用 `gradlew.bat`。iOS 源码仍在开发中，暂无安装包。
+
+## Android 发布
+
+沿用正式签名，在 android/app/build.gradle 递增 versionCode，使用三段数字 versionName，将 Unreleased 变更移入同名的 `## 1.2.0 · Android` 章节（版本号按实际替换，每条以 `- ` 开头）。设置 ANDROID_HOME、LIFT_KEYSTORE 和 LIFT_STORE_PASSWORD，签名文件留在仓库外。
+
+- `python tools/release_android.py` 执行生成检查、正式构建、单测及双构建类型 Lint，在 android/build/releases/v版本号 下生成 APK、校验文件及 update.json。默认不上传。
+- `python tools/release_android.py --inspect 路径.apk` 仅从现有正式包生成附件，不编译、不发布。
+- 获得发布授权后，确认 Git 工作区干净，提交及对应 v版本号 标签已推到 iamshen/Lift，gh 已登录并安装 curl。执行 `python tools/release_android.py --publish` 重新构建，核对标签与版本递增，创建草稿并将其发布为 Latest，再从公开链接下载比对三份附件。中途失败先检查 GitHub 草稿或已发布状态，核验失败不会自动撤回。
 
 ## 授权
 

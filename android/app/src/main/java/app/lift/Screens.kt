@@ -110,7 +110,7 @@ fun Home(rhythm: Rhythm, today: LocalDate, count: Int, time: Int, height: Dp, se
 
 @Composable
 fun SettingsScreen(
-    time: Int, haptics: Boolean, denied: Boolean, back: () -> Unit,
+    time: Int, haptics: Boolean, updates: Updates, denied: Boolean, back: () -> Unit,
     rhythm: Rhythm, customRhythm: Rhythm, changeRhythm: (Rhythm, Boolean) -> Unit,
     changeHaptics: (Boolean) -> Unit, disableReminder: () -> Unit, confirmTime: (Int) -> Unit
 ) {
@@ -151,6 +151,8 @@ fun SettingsScreen(
         }
         if (denied) Text("请在系统设置中允许通知")
         if (time >= 0) TextButton(onClick = disableReminder) { Text("关闭提醒") }
+        HorizontalDivider(color = ink.copy(.1f))
+        UpdateSettings(updates)
     }
 }
 

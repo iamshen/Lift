@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
             }) { Text(if (clear) "确认清除" else "知道了") } },
             dismissButton = { if (clear) TextButton(onClick = { clear = false }) { Text("取消") } }
         )
+        val updates = rememberUpdates(screen == "练习" && !guide && !clear)
         val background = when(screen) {
             "练习","节奏" -> butter
             "勋章" -> lilac
@@ -161,7 +162,7 @@ class MainActivity : ComponentActivity() {
                             "完成" -> Finished(rhythm,total,stageHeight,{home()},{screen="记录"})
 
                             "设置" -> SettingsScreen(
-                                time, haptics,
+                                time, haptics, updates,
                                 denied || (time >= 0 && !getSystemService(NotificationManager::class.java).areNotificationsEnabled()),
                                 rhythm = rhythm,
                                 customRhythm = customRhythm,
