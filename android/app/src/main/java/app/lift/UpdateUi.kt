@@ -113,7 +113,7 @@ fun UpdateSettings(state: Updates) {
         .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("自动检查更新", fontWeight = FontWeight.Bold)
-            Text("启动时连接 GitHub，每天最多一次", fontSize = 14.sp, color = quiet)
+            Text(if (BuildConfig.CNB_REPO.isEmpty()) "启动时连接 GitHub，每天最多一次" else "启动时检查，每天最多一次（CNB、GitHub）", fontSize = 14.sp, color = quiet)
         }
         Switch(state.auto, onCheckedChange = null)
     }

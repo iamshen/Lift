@@ -28,10 +28,36 @@ class UpdateTest {
     }
 
     @Test fun restrictRedirects() {
-        assertTrue(trusted(URL(release.url)))
+        assertTrue(trusted(URL(release.downloadUrl("https://github.com/iamshen/Lift/releases/"))))
         assertTrue(trusted(URL("https://release-assets.githubusercontent.com/test")))
         for (url in listOf("http://github.com", "https://github.com.example.org", "https://github.com:9999",
             "https://example.org@github.com")) assertFalse(trusted(URL(url)))
+    }
+
+    @Test fun fallbackAndCancellation() = runBlocking {
+        val attempts = mutableListOf<String>()
+        suspend fun read(primary: String?, fail: Boolean) = fromSources(primary, "github") {
+            attempts.add(it)
+            if (fail && it == primary) error("unavailable")
+            it
+        }
+        assertEquals("cnb", read("cnb", false))
+        assertEquals("github", read("cnb", true))
+        assertEquals("github", read(null, false))
+        assertEquals(listOf("cnb", "cnb", "github", "github"), attempts)
+        assertThrows(java.util.concurrent.CancellationException::class.java) {
+            runBlocking {
+                fromSources("cnb", "github") {
+                    assertEquals("cnb", it)
+                    throw java.util.concurrent.CancellationException()
+                }
+            }
+        }
+        assertTrue(trusted(URL("https://asset.cnb.cool/test"), true))
+        assertFalse(trusted(URL("https://asset.cnb.cool.example.org/test"), true))
+        assertFalse(trusted(URL("https://github.com/"), true))
+        val base = "https://cnb.cool/iamshen/Lift/-/releases/"
+        assertEquals(base + "download/v1.2.0/Lift-v1.2.0.apk", release.downloadUrl(base))
     }
 
     @Test fun verifyBytes() {
@@ -45,6 +71,12 @@ class UpdateTest {
             for (data in listOf("ab", "abd", "abcd")) {
                 assertThrows(IllegalArgumentException::class.java) { copy(data) }
             }
+            runBlocking {
+                fromSources("bad", "abc") { data ->
+                    copyVerified(data.byteInputStream(), file, release) {}
+                }
+            }
+            assertEquals("abc", file.readText())
         } finally {
             file.delete()
         }

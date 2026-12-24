@@ -6,12 +6,17 @@ android {
     namespace 'app.lift'
     compileSdk 36
     buildToolsVersion '37.0.0'
+    def cnb = file('../../cnb-repo.txt').text.trim()
+    if (cnb && !(cnb ==~ /[A-Za-z0-9_-][A-Za-z0-9_.-]*(\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+/)) {
+        throw new GradleException('Invalid CNB repository')
+    }
     defaultConfig {
+        buildConfigField 'String', 'CNB_REPO', '"' + cnb + '"'
         applicationId 'app.lift.practice'
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName '1.2.0'
+        versionCode 5
+        versionName '1.2.1'
     }
     signingConfigs {
         release {
@@ -28,7 +33,7 @@ android {
             signingConfig signingConfigs.release
         }
     }
-    buildFeatures { compose true }
+    buildFeatures { compose true; buildConfig true }
 }
 dependencies {
     implementation 'androidx.activity:activity-compose:1.10.1'

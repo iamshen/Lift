@@ -13,13 +13,26 @@ import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 
 private const val releases = "https://github.com/iamshen/Lift/releases/"
-const val manifestUrl = releases + "latest/download/update.json"
+private val mirror = BuildConfig.CNB_REPO.takeIf { it.isNotEmpty() }?.let { "https://cnb.cool/$it/-/releases/" }
+
+internal suspend fun <T> fromSources(cnb: String?, github: String, attempt: suspend (String) -> T): T {
+    if (cnb != null) {
+        try {
+            return attempt(cnb)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
+        }
+    }
+    return attempt(github)
+}
 
 internal fun checkDue(now: Long, last: Long) = last == 0L || now < last || now - last >= 86_400_000L
 
 internal data class Release(val code: Long, val name: String, val size: Long, val hash: String, val notes: String) {
     val apk = "Lift-v$name.apk"
-    val url = releases + "download/v$name/$apk"
+    fun downloadUrl(source: String) = source + "download/v$name/$apk"
 
     init {
         require(code in 1..2100000000L && name.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+""")))
@@ -30,14 +43,17 @@ internal data class Release(val code: Long, val name: String, val size: Long, va
         code > installed && (manual || code != skipped)
 }
 
-internal fun trusted(url: URL) = url.protocol == "https" && url.userInfo == null &&
-    url.port in listOf(-1, 443) && url.host in setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
+private val cnbHosts = setOf("cnb.cool", "asset.cnb.cool")
+private val githubHosts = setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
+
+internal fun trusted(url: URL, cnb: Boolean = false) = url.protocol == "https" && url.userInfo == null &&
+    url.port in listOf(-1, 443) && url.host in (if (cnb) cnbHosts else githubHosts)
 
 private suspend fun <T> fetch(address: String, read: suspend (InputStream) -> T): T {
     var url = URL(address)
     repeat(5) {
         currentCoroutineContext().ensureActive()
-        require(trusted(url))
+        require(trusted(url, address.startsWith("https://cnb.cool/")))
         val connection = url.openConnection() as HttpsURLConnection
         try {
             connection.instanceFollowRedirects = false
@@ -58,7 +74,11 @@ private suspend fun <T> fetch(address: String, read: suspend (InputStream) -> T)
     error("Too many redirects")
 }
 
-internal suspend fun latestRelease() = fetch(manifestUrl) { input ->
+internal suspend fun latestRelease() = fromSources(mirror, releases) { source ->
+    fetch(source + "latest/download/update.json", ::readManifest)
+}
+
+private suspend fun readManifest(input: InputStream): Release {
     val bytes = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(4096)
     while (true) {
@@ -70,7 +90,7 @@ internal suspend fun latestRelease() = fetch(manifestUrl) { input ->
     val json = JSONObject(bytes.toString("UTF-8"))
     val lines = json.getJSONArray("releaseNotes")
     val notes = (0 until lines.length()).joinToString("\n") { "• " + lines.getString(it) }
-    Release(json.getLong("versionCode"), json.getString("versionName"), json.getLong("size"),
+    return Release(json.getLong("versionCode"), json.getString("versionName"), json.getLong("size"),
         json.getString("sha256"), notes).also { require(it.apk == json.getString("apk")) }
 }
 
@@ -116,7 +136,10 @@ internal fun Context.updateDir() = File(cacheDir, "updates")
 
 internal suspend fun download(context: Context, release: Release, file: File, progress: (Int) -> Unit) {
     file.parentFile?.mkdirs()
-    fetch(release.url) { copyVerified(it, file, release, progress) }
+    fromSources(mirror, releases) { source ->
+        progress(0)
+        fetch(release.downloadUrl(source)) { copyVerified(it, file, release, progress) }
+    }
     currentCoroutineContext().ensureActive()
     checkPackage(context, file, release)
 }

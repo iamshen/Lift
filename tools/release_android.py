@@ -1,4 +1,4 @@
-"""Build and stage Lift Android. Only --publish writes to GitHub."""
+"""Build and stage Lift Android. Only --publish writes to GitHub and configured CNB."""
 import argparse
 import hashlib
 import json
@@ -9,10 +9,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "android"
 REPO = "iamshen/Lift"
+CNB = (ROOT / "cnb-repo.txt").read_text(encoding="utf-8").strip()
 CERT = "d1965affeb4446df83ba9c0b1fefcb32051a26f22e5aaa7e589e75d575f94186"
 
 
@@ -59,6 +62,61 @@ def stage(apk):
     return data, [target, checksum, manifest]
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def cnb_token():
+    token = os.getenv("LIFT_CNB_TOKEN")
+    if not token and os.name == "nt":
+        try:
+            import pywintypes
+            import win32cred
+        except ImportError:
+            sys.exit("请安装 pywin32 读取 Windows 凭据，或配置 LIFT_CNB_TOKEN")
+        try:
+            credential = win32cred.CredRead(f"Lift/CNB/{CNB}", win32cred.CRED_TYPE_GENERIC)
+        except pywintypes.error as exc:
+            if exc.winerror != 1168:
+                raise
+        else:
+            token = credential["CredentialBlob"].decode("utf-16-le")
+    require(token, f"请配置 Lift/CNB/{CNB} 凭据或 LIFT_CNB_TOKEN")
+    return token
+
+
+def cnb_request(method, url, payload=None):
+    headers = {}
+    if method == "PUT":
+        require(urlsplit(url).scheme == "https", "CNB 上传地址异常")
+        body = payload
+        headers["Content-Type"] = "application/octet-stream"
+    else:
+        require(url.startswith("https://api.cnb.cool/"), "CNB API 地址异常")
+        headers["Authorization"] = "Bearer " + cnb_token()
+        headers["Accept"] = "application/vnd.cnb.api+json"
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(payload).encode() if payload is not None else None
+    request = Request(url, data=body, headers=headers, method=method)
+    with build_opener(NoRedirect()).open(request, timeout=180) as response:
+        raw = response.read()
+        return json.loads(raw) if raw and method != "PUT" else None
+
+
+def cnb_draft(tag, notes, files):
+    api = f"https://api.cnb.cool/{CNB}/-/releases"
+    draft = cnb_request("POST", api, dict(tag_name=tag, name=f"轻提 Lift {tag}",
+                        body=notes, target_commitish="main", draft=True))
+    endpoint = f"{api}/{draft['id']}"
+    for file in files:
+        upload = cnb_request("POST", endpoint + "/asset-upload-url",
+                             dict(asset_name=file.name, size=file.stat().st_size, ttl=0))
+        cnb_request("PUT", upload["upload_url"], file.read_bytes())
+        cnb_request("POST", urljoin(api + "/", upload["verify_url"]))
+    return endpoint
+
+
 def publish(data, files):
     version = data["versionName"]
     tag = f"v{version}"
@@ -79,15 +137,23 @@ def publish(data, files):
         require(data["versionCode"] > previous, "versionCode 必须递增")
         notes = Path(tmp) / "notes.md"
         notes.write_bytes("\n".join("- " + n for n in data["releaseNotes"]).encode())
+        if CNB:
+            endpoint = cnb_draft(tag, notes.read_text(encoding="utf-8"), files)
         run(*gh, "create", tag, *repo, "--verify-tag", "--draft", "--title", f"轻提 Lift {version}",
             "--notes-file", notes, *files)
         run(*gh, "edit", tag, *repo, "--draft=false", "--latest")
-        for file in files:
-            url = f"https://github.com/{REPO}/releases/latest/download/{file.name}"
-            dest = Path(tmp) / ("public-" + file.name)
-            run("curl.exe" if os.name == "nt" else "curl", "--proto", "=https", "-fsSL",
-                "--retry", "3", "--max-time", "180", "-o", dest, url)
-            require(dest.read_bytes() == file.read_bytes(), f"已发布，公开附件校验失败 {file.name}")
+        sources = [f"https://github.com/{REPO}/releases"]
+        if CNB:
+            cnb_request("PATCH", endpoint, dict(draft=False, make_latest="true"))
+            sources.append(f"https://cnb.cool/{CNB}/-/releases")
+        for source in sources:
+            for file in files:
+                route = "latest/download" if file.name == "update.json" else f"download/{tag}"
+                url = f"{source}/{route}/{file.name}"
+                dest = Path(tmp) / ("public-" + file.name)
+                run("curl.exe" if os.name == "nt" else "curl", "-q", "--proto", "=https", "-fsSL",
+                    "--retry", "3", "--max-time", "180", "-o", dest, url)
+                require(dest.read_bytes() == file.read_bytes(), f"已发布，公开附件校验失败 {url}")
 
 
 def main():
@@ -99,6 +165,8 @@ def main():
     apk = args.inspect
     if not apk:
         if args.publish:
+            if CNB:
+                cnb_token()
             require(not run("git", "status", "--porcelain", capture=True), "发布需要干净工作区")
             require(shutil.which("curl.exe" if os.name == "nt" else "curl"), "缺少 curl")
         require(os.getenv("LIFT_KEYSTORE") and os.getenv("LIFT_STORE_PASSWORD"), "请配置正式签名环境变量")

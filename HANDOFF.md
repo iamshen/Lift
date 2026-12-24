@@ -35,6 +35,8 @@ GitHub 托管运行器可能未将 sdkmanager 放入 PATH。先用 setup-android
 Compose 的点击范围受修饰符顺序影响。底栏用 selectable 包住上下内边距，避免外层 Row 留下不可点的空白。调整后检查三页选中态，并在 320 dp 宽、150% 字号下复核文字是否截断。
 
 ## Android 更新
+CNB 发布 API 请求需带 Accept: application/vnd.cnb.api+json，否则发行版列表会返回 406。轮换凭据后用发布脚本的 cnb_request 只读查询 /user/whoami，核对 resource.path 和 repo-release:rw，再查询 /iamshen/Lift/-/releases，空列表也表示读取成功。
+CNB 的 API latest 在匿名请求下返回 401。客户端用公开仓库的 /-/releases/latest/download/update.json 和 /-/releases/download/v版本/Lift-v版本.apk，重定向仅允许 cnb.cool 和 asset.cnb.cool。发布后匿名下载并与 GitHub 同批文件逐字节比对。
 
 v1.1.0（versionCode 3）及以前没有 update.json，首个支持自更新的正式包仍需手动安装。后续用 tools/release_android.py 同时发布三个附件，保持 update.json 固定名称，APK 按版本标签定位。更换证书前需先设计兼容迁移，客户端和脚本均校验证书。调试包不能覆盖正式包，模拟器链路验证使用独立包名、同一调试证书和递增版本，测试附件只在临时副本中替换网络输入。
 
