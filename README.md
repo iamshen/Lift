@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="代码许可 MIT" src="https://img.shields.io/badge/code-MIT-FFE878"></a>
 </p>
 
-<p align="center"><a href="https://github.com/iamshen/Lift/releases/latest"><strong>下载 Android 正式版</strong></a> · Android 8.0 及以上</p>
+<p align="center"><a href="https://github.com/iamshen/Lift/releases/latest"><strong>下载 Android 正式版</strong></a> · <a href="https://cnb.cool/iamshen/Lift/-/releases">国内下载（CNB）</a> · Android 8.0 及以上</p>
 
 <p align="center">
   <img src="docs/images/home.png" width="31%" alt="练习页，底栏选中实心桃子图标">
@@ -25,7 +25,7 @@
 - **记录**　近 13 周格子和 7 天柱状图，点开查看每天的次数。
 - **勋章**　累计解锁 8 张贴纸，休息几天也不会清零。
 - **隐私**　免注册，练习和记录可离线使用，记录保存在本机。
-- **Android 更新**　设置中可手动检查。双源版本启动时优先连接 CNB，检查或下载失败时切换到 GitHub，每 24 小时最多自动检查一次，可关闭。确认下载后按系统提示允许安装并确认更新。跳过的版本仍可手动检查。
+- **Android 更新**　设置中可手动检查。1.2.0 及以前若无法获取更新，可从国内下载页手动覆盖安装一次，无需卸载。1.2.1 起启动时优先连接 CNB，检查或下载失败时切换到 GitHub，每 24 小时最多自动检查一次，可关闭。确认下载后按系统提示允许安装并确认更新。跳过的版本仍可手动检查。
 
 <details>
 <summary>看跟练和礼花动效（节选）</summary>
